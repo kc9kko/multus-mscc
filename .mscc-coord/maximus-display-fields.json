@@ -1,0 +1,19 @@
+{
+  "about": "Maximus display: the fields the Black Pill and the ESP32 screen pass to each other. Stew fills this in; the pill side is built from it.",
+  "version": 1,
+  "types": {
+    "int": "whole number, no decimal point (use tenths or Hz to avoid fractions)",
+    "text": "short text in double quotes, plain letters and digits only",
+    "bool": "true or false"
+  },
+  "fields": [
+    { "name": "FREQ",  "dir": "pill_to_screen", "type": "int",  "unit": "Hz",          "min": 0, "max": 60000000, "note": "example, pill knows it" },
+    { "name": "BAND",  "dir": "pill_to_screen", "type": "text", "max_len": 5, "values": ["2200m","630m","160m","80m","60m","40m","30m","20m","17m","15m","12m","10m","6m"], "note": "example, pill knows it" },
+    { "name": "TX",    "dir": "pill_to_screen", "type": "bool", "note": "example: true while transmitting" },
+    { "name": "PTT",   "dir": "pill_to_screen", "type": "bool", "note": "example: foot switch / PTT input" },
+    { "name": "PA_TEMP", "dir": "pill_to_screen", "type": "int", "unit": "tenths of a degree C", "min": -400, "max": 1500, "note": "example, pill knows it" },
+    { "name": "MODE",  "dir": "pill_to_screen", "type": "text", "max_len": 4, "values": ["LSB","USB","CW","AM","FM","DIGI"], "note": "example: the pill does NOT know this today, the servers would have to send it down" },
+    { "name": "SWR",   "dir": "pill_to_screen", "type": "int", "unit": "tenths (15 = 1.5)", "min": 10, "max": 999, "note": "example: the pill does NOT know this today" },
+    { "name": "SET_BAND", "dir": "screen_to_pill", "type": "text", "max_len": 5, "note": "example of a touch command: the operator taps a band" }
+  ]
+}

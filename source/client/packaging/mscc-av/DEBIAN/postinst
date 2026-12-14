@@ -1,0 +1,48 @@
+#!/bin/sh
+set -e
+# Ensure launcher + app binary are executable (tar from Windows may drop +x)
+chmod 755 /usr/bin/mscc-av 2>/dev/null || true
+if [ -f /opt/mscc-av/MSCC-AV ]; then
+  chmod 755 /opt/mscc-av/MSCC-AV
+fi
+# Native libs need readable/exec for loader
+find /opt/mscc-av -type f \( -name '*.so' -o -name 'MSCC-AV' -o -name 'createdump' \) \
+  -exec chmod a+rX {} \; 2>/dev/null || true
+# Refresh icon / desktop caches when available
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database -q /usr/share/applications 2>/dev/null || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
+fi
+# --- Remote Digital audio pair (MSCC_Remote_RX / MSCC_Remote_TX) ---
+RA_SH=/usr/share/mscc-av/bin/mscc-av-remote-audio.sh
+RA_UNIT=mscc-av-remote-audio.service
+chmod 755 "$RA_SH" 2>/dev/null || true
+# No ALSA names: 1.6.83 added them, but without pipewire-alsa they were broken and a
+# same-named ALSA MSCC_Remote_TX hid the real one from WSJT-X. Remove that file.
+rm -f /etc/alsa/conf.d/99-mscc-avalonia-remote.conf
+# Every user gets the pair at login. Disable the previous unit name first.
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl --global disable mscc-avalonia-remote-audio.service >/dev/null 2>&1 || true
+  systemctl --global enable "$RA_UNIT" >/dev/null 2>&1 || true
+fi
+# Make it now for the installing user if their session is up (else it comes at next login)
+RU="${SUDO_USER:-}"
+if [ -n "$RU" ] && [ "$RU" != "root" ] && command -v runuser >/dev/null 2>&1; then
+  RUID="$(id -u "$RU" 2>/dev/null || true)"
+  if [ -n "$RUID" ] && [ -d "/run/user/$RUID" ]; then
+    runuser -u "$RU" -- env XDG_RUNTIME_DIR="/run/user/$RUID" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUID/bus" \
+      systemctl --user daemon-reload >/dev/null 2>&1 || true
+    runuser -u "$RU" -- env XDG_RUNTIME_DIR="/run/user/$RUID" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUID/bus" \
+      systemctl --user restart "$RA_UNIT" >/dev/null 2>&1 || true
+  fi
+fi
+
+echo "mscc-av installed. Menu: MSCC -> MSCC-AV (or run: mscc-av)"
+echo "Remote Digital audio: MSCC_Remote_RX / MSCC_Remote_TX (made at login)."
+echo "  WSJT-X Input = MSCC_Remote_RX.monitor, Output = MSCC_Remote_TX"
+echo "Start servers first with MSCC Start, then open MSCC-AV."
+exit 0

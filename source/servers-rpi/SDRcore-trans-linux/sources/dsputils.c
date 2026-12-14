@@ -1,0 +1,738 @@
+#include "extern.h"
+//#include "version.h"
+#include <math.h>
+
+#define RON 1
+#define ALC_DEGLITCH_LIMIT 1
+extern state mystate;
+extern alc_state alcstate;
+extern micproc_state micstate;
+
+sp_float mag, phase;
+sp_float gain;
+
+#ifdef RON
+extern sp_float G_mic_volume;
+extern sp_float G_peak;
+sp_float G_ALC_gain = 0.0f;
+volatile sp_float G_ALC_peak_env = 0.0f; /* trans 3.149: read and reset by ALC_Meter_thread */
+sp_float G_ALC_limit = 0.0f;
+long int G_alc_count = 0;
+/* trans 3.149: ALC ceiling = drive x ALC_CEILING. Was 1.1, which let SSB peaks reach
+ * 0.5-0.65 of full scale at SSB power 100 and overdrove the PA (close-in splatter at
+ * mic 45-50). Measured 10-30 on Proficio MKII PTT: peaks <= 0.22 clean, 0.43-0.57 splatter.
+ * 0.6 (0.28) still splattered above mic ~20 (10-30); 0.45 -> 0.21 at drive 0.46.
+ * trans 3.157: 0.89, as on the Pi (Ron). The 10-30 splatter was not the ceiling: on Shack a
+ * StarTech USB sound card used as the Phones mic put a 1 kHz comb on every transmission (TUN
+ * too) while it was open. 2 TONE at SSB 100 (630 m, 11-01), each tone vs TUN: Digital (1.0)
+ * -7.3 dBc, IMD3 33 dB below the tones; Phones at 0.45 -14.6 dBc. The ALC settles about 2 dB
+ * under its ceiling, so 0.89 puts voice PEP near the calibrated power (each tone about -8 dBc). */
+#define ALC_CEILING 0.89f
+sp_float G_ALC_multiplier = ALC_CEILING;
+#endif
+
+//#define ALC_TARGET 0.85000f
+
+//#define ALC_TARGET 0.9f
+/* trans 3.152: the voice ceiling (0.45 then, 0.89 since 3.157) is for voice only. A digital tone (WSJT-X etc.) is constant
+ * envelope, so 0.45 x drive gave only 0.2 of the QRP CAL power (5 W cal -> 1 W, ALC in the
+ * red). Digital audio uses the full drive, i.e. the same level as TUN / QRP CAL. */
+#define ALC_DIGITAL_CEILING 1.0f
+#define ALC_TARGET (G_ALC_limit * (((G_audio_mode == DIGITAL_AUDIO) || (G_audio_mode == REMOTE_DIGITAL_AUDIO)) ? ALC_DIGITAL_CEILING : G_ALC_multiplier))
+
+// Initialize speech processor state struct
+
+void initMicProc() {
+
+    // Use these lines in your UDP code to change parameters on the fly
+    // micstate.pregain = pow(10.0f, (sp_float)integerLevel / 20.0f);
+    // micstate.enabled = (uint8_t) enabledState;
+    // Don't call initMicProc() directly. It's called at init time and shouldn't be 
+    // called again.
+
+    micstate.enabled = TRUE;
+    micstate.pregain = pow(10.0f, 20.0f / 20.0f); // convert db to linear (FIELD, not POWER)
+
+    micstate.attackms = 75.0f;
+    micstate.releasems = 800.0f;
+
+    // gain negative ramp
+    micstate.negramp = (float) pow(0.01f, 1.0f / (micstate.attackms * mystate.samplerate * 0.001f));
+
+    // gain positive ramp
+    micstate.posramp = (float) pow(0.01f, 1.0f / (micstate.releasems * mystate.samplerate * 0.001f));
+    micstate.posramp = (1.0f / micstate.posramp);
+
+    micstate.maxgain = 1.0f;
+    micstate.maxval = 1.0f;
+    micstate.gain = 1.0f;
+    micstate.targetlevel = 0.9f;
+}
+
+/* Speech processor - straighforward gain then compress */
+void doMicProc(sp_cplx *samps, int nframes) {
+    sp_float ioutput, qoutput, isamp, qsamp, wk;
+    sp_float peak = 0.0f;
+    int j;
+#if WINDBG > 0
+    static int blocks = 0;
+    char buf[255];
+#endif
+    if (micstate.enabled == TRUE) // is this the best place for the switch?
+    {
+        for (j = 0; j < nframes; j++) {
+            isamp = samps[j].real;
+            qsamp = samps[j].imag;
+
+            isamp *= micstate.pregain;
+            qsamp *= micstate.pregain;
+
+            wk = fabs(isamp);
+            if (wk > micstate.maxval) micstate.maxval = wk;
+                // if current peak is greater than target, decay gain
+            else micstate.maxval *= micstate.negramp;
+
+            // decide which way to drive gain
+            if ((micstate.maxval * micstate.gain) >= micstate.targetlevel) micstate.gain *= micstate.negramp;
+            else micstate.gain *= micstate.posramp;
+
+            // set gain to limits, if outside
+            if (micstate.gain > micstate.maxgain) micstate.gain = alcstate.maxgain;
+            if (micstate.gain < 0.01f) micstate.gain = 0.01f;
+
+            ioutput = isamp * micstate.gain;
+            qoutput = qsamp * micstate.gain;
+
+            if (fabs(ioutput) > peak) peak = fabs(ioutput);
+
+            samps[j].real = ioutput;
+            samps[j].imag = qoutput;
+        }
+    }
+#if WINDBG > 0
+    if (peak > 1.0f) {
+        sprintf(buf, "Peak Mic sample level %12.4f\n", peak);
+        OutputDebugStringA(buf);
+        sprintf(buf, "Current Mic Proc Gain %12.4f\n\n", alcstate.gain);
+        OutputDebugStringA(buf);
+    }
+#endif
+}
+
+// Set "real" TX filter parameters from simple band edge parameters - provides a standard interface
+
+void setFilterOffsets(sp_float filterSetLow, sp_float filterSetHigh) {
+    sp_float bw;
+
+    // Store the last-used "human readable" filter parameters, because we'll need them when 
+    // switching modes. 
+    mystate.lastHRFiltHigh = filterSetHigh;
+    mystate.lastHRFiltLow = filterSetLow;
+
+    switch (mystate.opmode) {
+        case MODE_AM:
+            bw = filterSetHigh - filterSetLow;
+            mystate.filtHighHz = mystate.lo1_freq + bw;
+            mystate.filtLowHz = mystate.lo1_freq - bw;
+            mystate.lo1_freq = 12000.0f;
+            break;
+
+        case MODE_TUNE:
+            bw = filterSetHigh - filterSetLow;
+            mystate.filtHighHz = mystate.lo1_freq + bw;
+            mystate.filtLowHz = mystate.lo1_freq - bw;
+            mystate.lo1_freq = 12000.0f;
+            break;
+
+#ifdef RON
+        case MODE_CW:
+            bw = filterSetHigh - filterSetLow;
+            mystate.filtHighHz = mystate.lo1_freq + bw;
+            mystate.filtLowHz = mystate.lo1_freq - bw;
+            mystate.lo1_freq = 12000.0f;
+            break;
+#endif
+
+        case MODE_LSB:
+            mystate.filtHighHz = mystate.lo1_freq - filterSetLow;
+            mystate.filtLowHz = mystate.lo1_freq - filterSetHigh;
+            mystate.lo1_freq = 12000.0f;
+            break;
+
+        case MODE_USB:
+            mystate.filtHighHz = mystate.lo1_freq + filterSetHigh;
+            mystate.filtLowHz = mystate.lo1_freq + filterSetLow;
+            mystate.lo1_freq = 12000.0f;
+            break;
+
+        case MODE_FM:
+            /* NFM: carrier at LO; IF must be wide and *centered* (like AM).
+             * Previous bug: FM fell through to default and kept the USB
+             * passband (LO+300…LO+2700), which carved FM into a USB-sounding signal.
+             * Carson BW ≈ 2*(5 kHz dev + ~3 kHz AF) → use ±8 kHz. */
+            mystate.lo1_freq = 12000.0f;
+            mystate.filtLowHz = mystate.lo1_freq - 8000.0f;
+            mystate.filtHighHz = mystate.lo1_freq + 8000.0f;
+            break;
+
+        default:
+            break;
+    }
+
+    mystate.initDSPflag = TRUE;
+}
+
+// This version expects a mono incoming stream and stereo (I/Q) outgoing.
+// 6dB boost put in for mono devices
+
+void framesToComplex(sp_float *inframes, sp_cplx *incomplex, sp_cplx *outcomplex, int nframes, int inputchannels) {
+    int i;
+
+
+    if ((mystate.opmode == MODE_CW) || (mystate.opmode == MODE_TUNE)) gain = 0.0f;
+    else if (G_audio_mode == DIGITAL_AUDIO || G_audio_mode == REMOTE_DIGITAL_AUDIO ||
+             G_audio_mode == REMOTE_AUDIO)
+        /* VAC/WSJT line-level. Analog 16 dB flattened the PWR slider.
+         * 2.5× plus digital mic 1.3 at 100 lets WSJT 0 dB go a bit past
+         * QRP CAL so you can ride ALC then back off. TUN unchanged.
+         * trans 3.158 (Ron 2026-11-10, same on the Pi): Remote Phones (MSA1 from the
+         * client) is line level too; mic 100 x 6.324 overdrove the PA (Pi finding).
+         * Only the local Phones mic gets the analog boost. */
+        gain = 2.5f;
+    else {
+        if (inputchannels == 1) gain = 3.16228f;
+        else gain = 6.324f; // analog phones mic boost
+    }
+
+    for (i = 0; i < nframes; i++) {
+        //incomplex[i].real = (*inframes * gain) * G_mic_volume;
+        incomplex[i].real = (*inframes * gain) * G_mic_volume;
+        incomplex[i].imag = incomplex[i].real; // copy left mic channel to right - force mono, since the stereo stream is used for I/Q
+        inframes++;
+        if (inputchannels == 2) inframes++; // skip over 2nd channel in input stream if stereo
+
+        outcomplex[i].real = 0.0f;
+        outcomplex[i].imag = 0.0f;
+    }
+}
+
+// Initialize ALC state struct
+/*
+ * 3.149: ALC rework. The old ALC took its envelope from fabs(I) only. After the SSB
+ * filter the signal sits at a 9-15 kHz IF, so |I| falls to zero every ~40 us; with a
+ * 1 ms (40 dB) envelope decay and a 0.4 dB-per-sample gain attack, the gain chattered
+ * at about twice the IF rate whenever the level reached the target. That amplitude-
+ * modulated the filtered signal and spread it across the band (seen as the broadband
+ * burst on the first loud syllable). Now: envelope = |I + jQ| (smooth for SSB), peak
+ * hold with ALC_ENV_DECAY_MS decay, gain eased toward target/envelope with an
+ * ALC_ATTACK_MS time constant, and the old 3 s release.
+ */
+#define ALC_ATTACK_MS    2.0f    /* gain-reduction time constant */
+#define ALC_ENV_DECAY_MS 50.0f   /* envelope peak-hold decay, to 40 dB */
+static sp_float alc_atk_coef = 0.01f;
+
+void initALC() {
+    alcstate.attackms = ALC_ATTACK_MS;
+    alcstate.releasems = 3000.0f;
+    alcstate.envattackms = ALC_ENV_DECAY_MS;
+    alc_atk_coef = (sp_float) (1.0 - exp(-1.0 / (ALC_ATTACK_MS * mystate.samplerate * 0.001)));
+
+    // gain negative ramp
+    alcstate.negramp = (float) pow(0.01f, 1.0f / (alcstate.attackms * mystate.samplerate * 0.001f));
+
+    // gain positive ramp
+    alcstate.posramp = (float) pow(0.01f, 1.0f / (alcstate.releasems * mystate.samplerate * 0.001f));
+    alcstate.posramp = (1.0f / alcstate.posramp);
+
+    // envelope negative ramp
+    alcstate.envramp = (float) pow(0.01f, 1.0f / (alcstate.envattackms * mystate.samplerate * 0.001f));
+
+    alcstate.pregain = 1.0f;
+    alcstate.maxgain = 1.0f;
+    alcstate.maxval = 0.0f;  /* 3.149: was 1.0, which pulled the gain to 0.1 at start-up */
+    alcstate.gain = 1.0f;
+    alcstate.targetlevel = ALC_TARGET;
+    //alcstate.targetlevel = 0.50000000f;		// 0.9f
+
+
+}
+
+/* ALC - negative-going only. Use in conjunction with an over-gain input stage */
+void doALC(sp_cplx *samps, int nframes) {
+    sp_float ioutput, qoutput, isamp, qsamp, wk;
+    sp_float peak = 0.0f;
+    int j;
+
+#if WINDBG > 0
+    static int blocks = 0;
+    char buf[255];
+#endif
+
+    for (j = 0; j < nframes; j++) {
+        // Calculate envlope
+        isamp = samps[j].real;
+        qsamp = samps[j].imag;
+
+        if (mystate.opmode != MODE_AM) {
+            isamp *= alcstate.pregain;
+            qsamp *= alcstate.pregain;
+        }
+
+        /* 3.149: complex-magnitude envelope (no IF ripple), peak hold with slow decay */
+        wk = (sp_float) sqrt(isamp * isamp + qsamp * qsamp);
+        if (wk > G_ALC_peak_env) G_ALC_peak_env = wk;   /* trans 3.149: for the ALC level meter */
+        if (wk > alcstate.maxval) alcstate.maxval = wk;
+        else alcstate.maxval *= alcstate.envramp;
+        alcstate.targetlevel = ALC_TARGET;
+        /* gain needed to hold the envelope at the target */
+        {
+            sp_float want = alcstate.maxgain;
+            if (alcstate.maxval * alcstate.maxgain > alcstate.targetlevel && alcstate.maxval > 0.0f)
+                want = alcstate.targetlevel / alcstate.maxval;
+            if (want < alcstate.gain) {
+                G_alc_count++;
+                alcstate.gain += (want - alcstate.gain) * alc_atk_coef;  /* smooth attack */
+            } else {
+                alcstate.gain *= alcstate.posramp;                        /* slow release */
+                if (alcstate.gain > want) alcstate.gain = want;
+            }
+        }
+
+        // set gain to limits, if outside
+        if (alcstate.gain > alcstate.maxgain) {
+            alcstate.gain = alcstate.maxgain;
+        }
+        if (alcstate.gain < 0.1f) {
+            alcstate.gain = 0.1f;
+        }
+        G_ALC_gain = alcstate.gain;
+        ioutput = isamp * alcstate.gain;
+        qoutput = qsamp * alcstate.gain;
+
+        if (fabs(ioutput) > peak) peak = fabs(ioutput);
+        samps[j].real = ioutput;
+        samps[j].imag = qoutput;
+
+    }
+
+    G_peak = peak; ///Test
+
+    /*if (peak > 1.0f)
+    {
+            mystate.overdriven = 1;
+            peakblocks = 20;
+    }
+    else
+    {
+            peakblocks--;
+            if (peakblocks < 1)
+            {
+                    peakblocks = 0;
+                    mystate.overdriven = 0;
+            }
+    }
+     */
+
+#if WINDBG > 0
+    blocks = 0;
+    if (peak > 1.0f) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] doALC. Peak TX sample level %12.4f\n", line_number++, peak);
+        print_time();
+        fprintf(G_fp_logfile, "[%d] doALC. Current ALC gain %12.4f\n\n", line_number++, alcstate.gain);
+        //sprintf(buf, "Peak TX sample level %12.4f\n", peak);
+        //OutputDebugStringA(buf);
+        //sprintf(buf, "Current ALC gain %12.4f\n\n", alcstate.gain);
+        //OutputDebugStringA(buf);
+    }
+#endif
+}
+
+/*
+        Shift a complex sample stream down by a fixed Fs/4.
+        Note the number of frames must be evenly divisible by 4 for this to work...
+ */
+
+// N = length, D = rotation amount
+
+// In-place complex mixers
+
+void ssb_modulate(sp_cplx *samps) {
+    int i;
+
+    for (i = 0; i < mystate.nfft - mystate.filtertaps; i++) {
+
+        samps[i].real *= (sp_float) sin(mystate.lo1_phaseacc);
+        samps[i].imag *= (sp_float) cos(mystate.lo1_phaseacc);
+
+        mystate.lo1_phaseacc += mystate.lo1_phaseinc;
+        mystate.lo1_phaseacc = atan2(sin(mystate.lo1_phaseacc), cos(mystate.lo1_phaseacc));
+        //if (mystate.lo1_phaseacc > TPI)  mystate.lo1_phaseacc -= TPI;	// wrap phase accumulator
+        //if (mystate.lo1_phaseacc < -TPI) mystate.lo1_phaseacc += TPI;	// accommodate negative frequencies
+    }
+}
+
+/* NFM modulator: phase NCO with 5 kHz peak deviation (ham NFM). */
+#ifndef FM_PEAK_DEV_HZ
+#define FM_PEAK_DEV_HZ 5000.0f
+#endif
+
+/*
+ * trans 3.166 (2026-11-29, Ron): FM transmit audio chain, as in a normal FM rig:
+ *   DC remove -> 300 Hz high-pass -> 750 us pre-emphasis (gain 1 at 1 kHz)
+ *   -> x2 + clip (5 kHz deviation limit) -> 3 kHz low-pass (4th order) -> modulator.
+ * Before 3.166 the mic audio went to the clipper and modulator with no audio filter at all
+ * (the SSB voice filter and the RF FIR are both skipped in FM), so the signal had no width
+ * limit and clipping products went straight out. The high-pass also leaves room for CTCSS.
+ */
+typedef struct { double b0, b1, b2, a1, a2; double x1, x2, y1, y2; } fm_biquad;
+
+static fm_biquad fm_hp300, fm_preemph, fm_lp3k_a, fm_lp3k_b;
+static int fm_tx_need_reset = 1;
+static double fm_tx_rate = 0.0;
+
+/*
+ * trans 3.167 (2026-11-29, Ron): CTCSS encode. The client sends CMD_SET_TX_HICUT (0xD3)
+ * with 0x40 = tone off, 0x41..0x72 = the 50 standard tones below (overloaded: 0..3 stay the
+ * TX filter). The tone is added after the 3 kHz low-pass at 12% of full deviation (~600 Hz),
+ * voice scaled to 88% so the total stays at 5 kHz. Only while transmitting FM.
+ */
+static const double fm_ctcss_hz[50] = {
+     67.0,  69.3,  71.9,  74.4,  77.0,  79.7,  82.5,  85.4,  88.5,  91.5,
+     94.8,  97.4, 100.0, 103.5, 107.2, 110.9, 114.8, 118.8, 123.0, 127.3,
+    131.8, 136.5, 141.3, 146.2, 151.4, 156.7, 159.8, 162.2, 165.5, 167.9,
+    171.3, 173.8, 177.3, 179.9, 183.5, 186.2, 189.9, 192.8, 196.6, 199.5,
+    203.5, 206.5, 210.7, 218.1, 225.7, 229.1, 233.6, 241.8, 250.3, 254.1 };
+static double fm_ctcss_freq = 0.0, fm_ctcss_phase = 0.0;
+#define FM_CTCSS_LEVEL 0.12
+
+/* code 0x40 = off, 0x41..0x72 = tone 1..50. Returns the tone in Hz (0 = off). */
+double fm_ctcss_set(int code)
+{
+    int n = code - 0x41;
+    fm_ctcss_freq = (n >= 0 && n < 50) ? fm_ctcss_hz[n] : 0.0;
+    return fm_ctcss_freq;
+}
+
+static double fm_bq_run(fm_biquad *f, double x)
+{
+    double y = f->b0 * x + f->b1 * f->x1 + f->b2 * f->x2 - f->a1 * f->y1 - f->a2 * f->y2;
+    f->x2 = f->x1; f->x1 = x;
+    f->y2 = f->y1; f->y1 = y;
+    return y;
+}
+
+/* RBJ cookbook low / high pass, Butterworth stages by Q. */
+static void fm_bq_pass(fm_biquad *f, int high, double fc, double q, double fs)
+{
+    double w = TPI * fc / fs, cw = cos(w), al = sin(w) / (2.0 * q), a0 = 1.0 + al;
+    if (high) {
+        f->b0 = (1.0 + cw) / 2.0 / a0; f->b1 = -(1.0 + cw) / a0; f->b2 = f->b0;
+    } else {
+        f->b0 = (1.0 - cw) / 2.0 / a0; f->b1 = (1.0 - cw) / a0;  f->b2 = f->b0;
+    }
+    f->a1 = -2.0 * cw / a0; f->a2 = (1.0 - al) / a0;
+}
+
+/* Pre-emphasis (1 + s*750us) / (1 + s*tau2), tau2 = ceiling at 6 kHz, bilinear; scaled to gain 1 at 1 kHz. */
+static void fm_bq_preemph(fm_biquad *f, double fs)
+{
+    double t1 = 750.0e-6, t2 = 1.0 / (TPI * 6000.0), k = 2.0 * fs;
+    double d = 1.0 + k * t2, w = TPI * 1000.0 / fs;
+    double re_n, im_n, re_d, im_d, g;
+    f->b0 = (1.0 + k * t1) / d; f->b1 = (1.0 - k * t1) / d; f->b2 = 0.0;
+    f->a1 = (1.0 - k * t2) / d; f->a2 = 0.0;
+    re_n = f->b0 + f->b1 * cos(w); im_n = -f->b1 * sin(w);
+    re_d = 1.0 + f->a1 * cos(w);   im_d = -f->a1 * sin(w);
+    g = sqrt((re_n * re_n + im_n * im_n) / (re_d * re_d + im_d * im_d));
+    if (g > 0.0) { f->b0 /= g; f->b1 /= g; }
+}
+
+static void fm_tx_filters_init(double fs)
+{
+    fm_biquad z = { 0 };
+    fm_hp300 = z; fm_preemph = z; fm_lp3k_a = z; fm_lp3k_b = z;
+    fm_bq_pass(&fm_hp300, 1, 300.0, 0.70710678, fs);
+    fm_bq_preemph(&fm_preemph, fs);
+    fm_bq_pass(&fm_lp3k_a, 0, 3000.0, 0.54119610, fs);
+    fm_bq_pass(&fm_lp3k_b, 0, 3000.0, 1.30656296, fs);
+    fm_tx_rate = fs;
+}
+
+/* Called for every non-FM block (main.c): the next FM block starts the filters from zero. */
+void fm_modulate_reset(void)
+{
+    fm_tx_need_reset = 1;
+}
+
+void fm_modulate(sp_cplx *samps) {
+    int i;
+    sp_float gain = 0.85f;
+    sp_float dev_inc = (sp_float)(TPI * (double)FM_PEAK_DEV_HZ / (double)mystate.samplerate);
+    static sp_float fm_audio_phase = 0.0f;
+    static sp_float fm_dc = 0.0f;
+    static int fm_peak_log_skip = 0;
+    sp_float peak = 0.0f;
+
+    if (fm_tx_need_reset || fm_tx_rate != (double)mystate.samplerate) {
+        fm_tx_filters_init((double)mystate.samplerate);
+        fm_tx_need_reset = 0;
+    }
+
+    for (i = 0; i < mystate.nfft - mystate.filtertaps; i++) {
+        double a;
+        sp_float audio = samps[i].real;
+        /* Slow DC remove so mic bias does not park the carrier off-frequency. */
+        fm_dc += 0.001f * (audio - fm_dc);
+        audio -= fm_dc;
+        /* 300 Hz high-pass, then 750 us pre-emphasis (1 kHz level unchanged). */
+        a = fm_bq_run(&fm_hp300, (double)audio);
+        a = fm_bq_run(&fm_preemph, a);
+        /* Modest pre-gain so typical mic levels approach ~5 kHz peak; clip = deviation limit. */
+        a *= 2.0;
+        if (a > 1.0) a = 1.0;
+        if (a < -1.0) a = -1.0;
+        /* 3 kHz low-pass after the clipper: removes the clipping products, keeps FM width normal. */
+        a = fm_bq_run(&fm_lp3k_a, a);
+        a = fm_bq_run(&fm_lp3k_b, a);
+        if (fm_ctcss_freq > 0.0) {   /* 3.167 CTCSS */
+            a = a * (1.0 - FM_CTCSS_LEVEL) + FM_CTCSS_LEVEL * sin(fm_ctcss_phase);
+            fm_ctcss_phase += TPI * fm_ctcss_freq / (double)mystate.samplerate;
+            if (fm_ctcss_phase > TPI) fm_ctcss_phase -= TPI;
+        }
+        audio = (sp_float)a;
+        if (fabs(audio) > peak) peak = (sp_float)fabs(audio);
+
+        fm_audio_phase += dev_inc * audio;
+        if (fm_audio_phase > TPI) fm_audio_phase -= TPI;
+        if (fm_audio_phase < -TPI) fm_audio_phase += TPI;
+
+        {
+            /* Same I/Q convention as tune/ssb: I=sin, Q=cos of LO+FM phase. */
+            sp_float phase = mystate.lo1_phaseacc + fm_audio_phase;
+            samps[i].real = gain * (sp_float)sin(phase);
+            samps[i].imag = gain * (sp_float)cos(phase);
+        }
+
+        mystate.lo1_phaseacc += mystate.lo1_phaseinc;
+        if (mystate.lo1_phaseacc > TPI) mystate.lo1_phaseacc -= TPI;
+        if (mystate.lo1_phaseacc < -TPI) mystate.lo1_phaseacc += TPI;
+    }
+
+    if (fm_peak_log_skip == 0 && G_fp_logfile) {
+        print_time();
+        fprintf(G_fp_logfile, "[%d] fm_modulate. peak|audio|=%.3f (1.0 => ~%.0f Hz dev)\n",
+                line_number++, peak, (double)FM_PEAK_DEV_HZ);
+        fm_peak_log_skip = 100;
+    } else if (fm_peak_log_skip > 0) {
+        fm_peak_log_skip--;
+    }
+}
+
+// AM modulator - generate I and Q carriers, then feed them to the balanced modulator
+// with a DC offset, which unbalances them and generates the carrier. Modulate that 
+// carrier with mic audio.
+
+void am_modulate(sp_cplx *samps) {
+    int i;
+    sp_float carrierI, carrierQ;
+    sp_float gain = 0.4f;
+
+    for (i = 0; i < mystate.nfft - mystate.filtertaps; i++) {
+        carrierI = (sp_float) sin(mystate.lo1_phaseacc);
+        carrierQ = (sp_float) cos(mystate.lo1_phaseacc);
+
+        // Experimental asymtetric effect
+        if (samps[i].real < 0.0f) samps[i].real *= 0.5f;
+        if (samps[i].imag < 0.0f) samps[i].imag *= 0.5f;
+
+        // modulate that stream, adding an offset to create the carrier
+        samps[i].real *= gain;
+        samps[i].real += mystate.amCarrier;
+        samps[i].real *= carrierI;
+
+        samps[i].imag *= gain;
+        samps[i].imag += mystate.amCarrier;
+        samps[i].imag *= carrierQ;
+
+        // increment the DDS phase accumulator by the phase increment
+        mystate.lo1_phaseacc += mystate.lo1_phaseinc;
+        // rotate the accumulator if past 2PI radians
+        mystate.lo1_phaseacc = atan2(sin(mystate.lo1_phaseacc), cos(mystate.lo1_phaseacc));
+    }
+}
+
+// TUNE mode modulator - generate I and Q carriers, then feed them to the balanced modulator
+// with a DC offset, which unbalances it and generates the carrier.
+
+/*
+ * TUNE start ramp (trans 3.148). The TUNE carrier used to start at full level in one
+ * sample. Through the TUNE TX filter (lo1 +/- bw) that step went on the air as a hump
+ * about +/-2.7 kHz wide around the carrier (Stew's SA, 2026-10-29). Now the carrier
+ * rises with a raised cosine over TUNE_RAMP_MS when the mode changes to TUNE
+ * (udp_thread.c CMD_SET_MAIN_MODE sets G_tune_ramp_pos = 0). CW also calls this
+ * function; it is never armed for CW (the radio shapes CW with the DAC soft mute).
+ * The end of TUNE is shaped in the radio firmware (DAC soft mute before TX_HI off).
+ */
+#define TUNE_RAMP_MS 5.0f
+volatile int G_tune_ramp_pos = -1;
+
+void tune_modulate(sp_cplx *samps) {
+    int i;
+    sp_float ramp = 1.0f;
+    int ramp_len = (int) (mystate.samplerate * TUNE_RAMP_MS / 1000.0f);
+    int start_pos = G_tune_ramp_pos;   /* armed (0) only by the UDP thread on entry to TUNE */
+    int ramp_pos = start_pos;
+    sp_float carrierI, carrierQ;
+
+    if (ramp_len < 1)
+        ramp_pos = -1;
+    for (i = 0; i < mystate.nfft - mystate.filtertaps; i++) {
+        carrierI = (sp_float) sin(mystate.lo1_phaseacc);
+        carrierQ = (sp_float) cos(mystate.lo1_phaseacc);
+
+        if (ramp_pos >= 0) {
+            if (ramp_pos < ramp_len) {
+                ramp = 0.5f - 0.5f * (sp_float) cos(3.14159265358979 * (double) ramp_pos / (double) ramp_len);
+                ramp_pos++;
+            } else {
+                ramp = 1.0f;
+                ramp_pos = -1;
+            }
+        } else {
+            ramp = 1.0f;
+        }
+        carrierI *= ramp;
+        carrierQ *= ramp;
+
+        // modulate that stream, adding an offset to create the carrier
+        samps[i].real = (carrierI * (1.0f + samps[i].real)) * 0.8f; // TUNE at 80% of available power
+        samps[i].imag = (carrierQ * (1.0f + samps[i].imag)) * 0.8f;
+
+        // increment the DDS phase accumulator by the phase increment
+        mystate.lo1_phaseacc += mystate.lo1_phaseinc;
+        // rotate the accumulator if past 2PI radians. (or -2PI radians if negative freq)
+        if (mystate.lo1_phaseacc > TPI) mystate.lo1_phaseacc -= TPI; // wrap phase accumulator
+        if (mystate.lo1_phaseacc < -TPI) mystate.lo1_phaseacc += TPI; // accommodate negative frequencies
+    }
+    /* Store progress, unless the UDP thread re-armed the ramp during this block. */
+    if (G_tune_ramp_pos == start_pos)
+        G_tune_ramp_pos = ramp_pos;
+}
+
+
+// "null" modulate, or set IQ sample stream to zeros. (no output)
+
+void null_modulate(sp_cplx *samps) {
+    for (int i = 0; i < mystate.nfft - mystate.filtertaps; i++) {
+        samps[i].real = 0.0f;
+        samps[i].imag = 0.0f;
+    }
+}
+
+// complex FFT - Steve's original ported to C for Pee Cee's.
+
+void jimfft(sp_cplx *samps, int n) {
+    int nm1, nd2, m, j, i, k, l, le, le2, jm1, ip;
+    sp_float tr, ti, ur, ui, sr, si;
+
+    nm1 = n - 1;
+    nd2 = n / 2;
+    m = (long) (log((sp_float) n) / log(2.0f));
+    j = nd2;
+
+    for (i = 1; i < (n - 1); i++) {
+        if (i >= j) goto s1190;
+        tr = samps[j].real;
+        ti = samps[j].imag;
+        samps[j].real = samps[i].real;
+        samps[j].imag = samps[i].imag;
+        samps[i].real = tr;
+        samps[i].imag = ti;
+s1190:
+        k = nd2;
+
+s1200:
+        if (k > j) goto s1240;
+        j -= k;
+        k /= 2;
+        goto s1200;
+s1240:
+        j += k;
+    }
+
+    for (l = 1; l < m + 1; l++) {
+        le = (long) pow(2.0f, l);
+        le2 = le / 2;
+        ur = 1.0f;
+        ui = 0.0f;
+        sr = cos(PI / (sp_float) le2);
+        si = -sin(PI / (sp_float) le2);
+
+        for (j = 1; j < le2 + 1; j++) {
+            jm1 = j - 1;
+
+            for (i = jm1; i < nm1 + 1; i += le) {
+                ip = i + le2;
+                tr = samps[ip].real * ur - samps[ip].imag * ui;
+                ti = samps[ip].real * ui + samps[ip].imag * ur;
+                samps[ip].real = samps[i].real - tr;
+                samps[ip].imag = samps[i].imag - ti;
+                samps[i].real += tr;
+                samps[i].imag += ti;
+            }
+
+            tr = ur;
+            ur = (tr * sr) - (ui * si);
+            ui = (tr * si) + (ui * sr);
+        }
+
+    }
+
+    return;
+
+}
+
+// inverse complex FFT
+
+/* trans 3.155: 2 TONE test signal, 700 + 1900 Hz, fed into the voice path in place of the mic
+ * samples (before tx_audio_lowpass, ssb_modulate, fastconv: so it goes through the drive and
+ * the ALC like voice). Mono audio, real = imag as framesToComplex makes it.
+ * Level: ssb_modulate splits a real audio tone into two sidebands of half amplitude and the SSB
+ * filter keeps one, so each tone leaves at TWO_TONE_LEVEL / 2 = 0.4: half of the TUN carrier
+ * (0.8, tune_modulate). The two tones then peak together at the TUN level at the same drive:
+ * PEP = calibrated power with the SSB slider at 100 % if the ALC ceiling allows it.
+ * 5 ms raised-cosine fade-in at each key-down. */
+#define TWO_TONE_LEVEL   0.8f
+#define TWO_TONE_F1      700.0
+#define TWO_TONE_F2      1900.0
+#define TWO_TONE_RAMP_MS 5.0f
+void twoToneAudio(sp_cplx *samps, int nframes, int keyed) {
+    static double p1 = 0.0, p2 = 0.0;
+    static int ramp_pos = 0;
+    double w1 = TPI * TWO_TONE_F1 / mystate.samplerate;
+    double w2 = TPI * TWO_TONE_F2 / mystate.samplerate;
+    int ramp_len = (int) (mystate.samplerate * TWO_TONE_RAMP_MS / 1000.0f);
+    int j;
+    sp_float g, x;
+
+    if (!keyed)
+        ramp_pos = 0;
+    for (j = 0; j < nframes; j++) {
+        if (ramp_len > 0 && ramp_pos < ramp_len) {
+            g = (sp_float) (0.5 - 0.5 * cos(3.14159265358979 * (double) ramp_pos / (double) ramp_len));
+            if (keyed)
+                ramp_pos++;
+        } else {
+            g = 1.0f;
+        }
+        x = (sp_float) (TWO_TONE_LEVEL * (sin(p1) + sin(p2))) * g;
+        samps[j].real = x;
+        samps[j].imag = x;
+        p1 += w1;
+        p2 += w2;
+        if (p1 > TPI) p1 -= TPI;
+        if (p2 > TPI) p2 -= TPI;
+    }
+}
+

@@ -1,0 +1,1993 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MSCC.Avalonia.ViewModels"
+        xmlns:ctrl="using:MSCC.Avalonia.Controls"
+        xmlns:conv="using:Avalonia.Data.Converters"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="1280" d:DesignHeight="720"
+        x:Class="MSCC.Avalonia.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/mscc-ui.png"
+        Title="{Binding WindowTitle}"
+        Width="1280" Height="720"
+        MinWidth="1024" MinHeight="600"
+        Background="{DynamicResource UiWindowBackgroundBrush}"
+        Foreground="{DynamicResource UiFaceTextBrush}">
+
+  <Design.DataContext>
+    <vm:MainViewModel />
+  </Design.DataContext>
+
+  <Panel>
+    <!-- Faceplate sits in front of Window.Background (UiChromeTheme paints that) and behind the UI. -->
+    <Border Background="{DynamicResource UiFaceBaseBrush}" IsHitTestVisible="False"/>
+    <!-- Texture layer left out: tiled brush raised spectrum CPU by more than 3 points on stew-HP. UiFaceTextureBrush stays for a later skin. -->
+    <Border Background="{DynamicResource UiFaceSheenBrush}" IsHitTestVisible="False"/>
+    <Border Background="{DynamicResource UiFaceVignetteBrush}" IsHitTestVisible="False"/>
+  <Grid Margin="4" ColumnDefinitions="160,*,160" RowDefinitions="*">
+
+    <!-- ===================== LEFT RAIL (dense — aim: no scrollbar at 1024×600) ===================== -->
+    <Border Grid.Column="0" Classes="mscc-panel" Margin="0,0,3,0">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="mscc-left-rail" Spacing="0">
+
+          <!-- SERVER / Connect (live) -->
+          <TextBlock Classes="mscc-section" Text="SERVER" Margin="0,0,0,1"/>
+          <Button Content="{Binding ConnectButtonText}"
+                  Command="{Binding ToggleConnectCommand}"
+                  ToolTip.Tip="{Binding ConnectToolTip}"
+                  Classes="mscc-bar"
+                  Classes.mscc-selected="{Binding IsConnected}"
+                  HorizontalAlignment="Stretch" Height="24"/>
+          <TextBlock Text="{Binding StatusText}" FontSize="9" Foreground="{DynamicResource UiFaceWarnTextBrush}"
+                     TextWrapping="Wrap" MaxLines="2" Margin="0,1,0,2"/>
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,1">
+            <CheckBox Content="Auto" IsChecked="{Binding AutoStart}"
+                      FontSize="9" FontWeight="Bold" IsEnabled="{Binding AutoOptionEnabled}"
+                      ToolTip.Tip="Checked: press Connect automatically when MSCC UI opens. Works for any Host; servers start only if Launch Servers is also checked (this computer only)."/>
+            <CheckBox Content="Launch Servers" IsChecked="{Binding LaunchServers}"
+                      FontSize="9" FontWeight="Bold" IsEnabled="{Binding LaunchOptionEnabled}"
+                      ToolTip.Tip="Checked: Connect also starts the radio servers on this computer (same as MSCC Start) if they are not running, and Disconnect stops them again. Only for Host 127.0.0.1."/>
+          </StackPanel>
+          <!-- Compact host/port: short boxes, larger centered text, no spinner -->
+          <Grid ColumnDefinitions="28,*,24" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Host"/>
+            <TextBox Grid.Column="1" Text="{Binding Host}" Classes="mscc-host-ip"
+                     HorizontalAlignment="Stretch"
+                     ToolTip.Tip="Server IP address or name. Change applies on the next Connect."/>
+            <ComboBox Grid.Column="2" Classes="mscc-host-pick"
+                      ItemsSource="{Binding RecentHosts}"
+                      SelectedItem="{Binding Host, Mode=OneWay}"
+                      SelectionChanged="HostPick_OnSelectionChanged"
+                      ToolTip.Tip="Recent hosts"/>
+          </Grid>
+          <Grid ColumnDefinitions="28,48" Margin="0,0,0,2">
+            <TextBlock Classes="mscc-label" Text="Port"/>
+            <TextBox Grid.Column="1" Text="{Binding RemotePortText}" Classes="mscc-hostport"
+                     Width="48" HorizontalAlignment="Left"
+                     IsEnabled="{Binding !IsConnected}"
+                     ToolTip.Tip="UDP remote port (default 8888)"/>
+          </Grid>
+
+          <!-- Phones (operator path) — live when connected -->
+          <TextBlock Classes="mscc-section" Text="Phones"/>
+          <Grid ColumnDefinitions="40,*,32" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Vol"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                    SmallChange="1"
+                    Value="{Binding PVolume}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Operator / phones volume"/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding PVolume}"/>
+          </Grid>
+          <Grid ColumnDefinitions="40,*,32" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Mic"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                    SmallChange="1"
+                    Value="{Binding PMicGain}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Operator / phones mic gain"/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding PMicGain}"/>
+          </Grid>
+
+          <!-- Digital (VAC / digi apps) — inactive while Remote: MSA1/VAC is the mic -->
+          <TextBlock Classes="mscc-section" Text="Digital"/>
+          <Grid ColumnDefinitions="40,*,32" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Vol"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                    SmallChange="1"
+                    Value="{Binding DVolume}" IsEnabled="{Binding DigitalControlsEnabled}"
+                    ToolTip.Tip="Digital path volume. Inactive while Remote is on."/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding DVolume}"/>
+          </Grid>
+          <Grid ColumnDefinitions="40,*,32" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Mic"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                    SmallChange="1"
+                    Value="{Binding DMicGain}" IsEnabled="{Binding DigitalControlsEnabled}"
+                    ToolTip.Tip="Digital path mic gain. Inactive while Remote is on."/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding DMicGain}"/>
+          </Grid>
+          <!-- Audio: Phones | Digital on one row, Remote underneath (match WPF). -->
+          <TextBlock Classes="mscc-section" Text="AUDIO"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,4" Spacing="4">
+            <Button Content="Phones" Classes="mscc-bar" Width="70" Height="24" FontSize="10"
+                    Command="{Binding SelectPhonesAudioCommand}"
+                    IsEnabled="{Binding LocalAudioPathEnabled}"
+                    Classes.mscc-selected="{Binding IsPhonesAudio}"
+                    ToolTip.Tip="Local analog mic/speaker. Disabled while Remote — Path lives in the Remote window."/>
+            <Button Content="Digital" Classes="mscc-bar" Width="70" Height="24" FontSize="10"
+                    Command="{Binding SelectDigitalAudioCommand}"
+                    IsEnabled="{Binding LocalAudioPathEnabled}"
+                    Classes.mscc-selected="{Binding IsDigitalAudio}"
+                    ToolTip.Tip="Local VAC on the radio. Disabled while Remote — Path lives in the Remote window."/>
+          </StackPanel>
+          <Button Content="Remote" Classes="mscc-bar" Height="24" FontSize="10"
+                  Margin="0,0,0,4" HorizontalAlignment="Stretch"
+                  Command="{Binding ToggleRemoteAudioCommand}"
+                  IsEnabled="{Binding IsRemoteAudioAllowed}"
+                  Classes.mscc-selected="{Binding RemoteAudio}"
+                  ToolTip.Tip="{Binding RemoteAudioTip}"
+                  ToolTip.ShowOnDisabled="True"/>
+
+          <!-- Filters (live when connected) -->
+          <TextBlock Classes="mscc-section" Text="FILTERS"/>
+          <Grid ColumnDefinitions="24,*" Height="24" Margin="0">
+            <TextBlock Classes="mscc-label" Text="Lo"/>
+            <Button Grid.Column="1" Content="{Binding LowCutLabel}" Classes="mscc-bar mscc-nobar"
+                    Command="{Binding CycleLowCutCommand}" HorizontalAlignment="Left" Width="64"
+                    Height="20" Margin="0,2" VerticalAlignment="Center"
+                    ToolTip.Tip="Low cut filter: 75, 100, 200, 300, 500 Hz."/>
+          </Grid>
+          <Grid ColumnDefinitions="24,*" Height="24" Margin="0">
+            <TextBlock Classes="mscc-label" Text="Hi"/>
+            <Button Grid.Column="1" Content="{Binding HighCutLabel}" Classes="mscc-bar mscc-nobar"
+                    Command="{Binding CycleHighCutCommand}" HorizontalAlignment="Left" Width="64"
+                    Height="20" Margin="0,2" VerticalAlignment="Center"
+                    ToolTip.Tip="High cut filter. DIG-U: 1.0k–5.5k (7 steps). Other modes: 2.4k–5.5k."/>
+          </Grid>
+          <Grid ColumnDefinitions="24,*" Height="24" Margin="0">
+            <TextBlock Classes="mscc-label" Text="CW"/>
+            <Button Grid.Column="1" Content="{Binding CwFilterLabel}" Classes="mscc-bar mscc-nobar"
+                    Command="{Binding CycleCwFilterCommand}" HorizontalAlignment="Left" Width="64"
+                    Height="20" Margin="0,2" VerticalAlignment="Center"
+                    ToolTip.Tip="CW bandwidth (live). 1.8k / 400 / 200 Hz."/>
+          </Grid>
+          <TextBlock Classes="mscc-section" Text="ZOOM"/>
+          <Grid ColumnDefinitions="*,32" Height="28" Margin="0,0,0,1">
+            <Slider Classes="mscc-physical" Minimum="1" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True"
+                    SmallChange="1"
+                    Value="{Binding SpectrumZoom}"
+                    ToolTip.Tip="Display zoom 1–4× (also in S/W window)"/>
+            <TextBlock Grid.Column="1" Classes="mscc-slider-value" Text="{Binding SpectrumZoom, StringFormat={}{0}×}"/>
+          </Grid>
+
+          <CheckBox Content="RIT" IsChecked="{Binding RitOn}"
+                    IsEnabled="{Binding IsConnected}" FontSize="9" Margin="0,1,0,0"
+                    ToolTip.Tip="Receive Incremental Tuning — offset RX without moving VFO"/>
+          <Grid ColumnDefinitions="40,*,36" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Offset"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-500" Maximum="500"
+                    SmallChange="10"
+                    Value="{Binding RitOffset}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="RIT offset Hz (−500…+500)"/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding RitOffset}"/>
+          </Grid>
+          <Button Content="Clear RIT" Classes="mscc-bar mscc-nobar" Width="72" HorizontalAlignment="Left" Margin="0,0,0,2"
+                  Command="{Binding ClearRitCommand}"
+                  ToolTip.Tip="Offset → 0 (RIT stays on)"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- ===================== CENTER ===================== -->
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Margin="0,0,3,0">
+
+      <!-- Top: meters + VFO
+           Meter slots sized like WPF AnalogSMeter / AnalogAlc (180×120) so layout
+           stays stable when analog faces replace digital M1 later. -->
+      <Border Grid.Row="0" Classes="mscc-panel" Margin="0,0,0,2" Padding="4,2">
+        <Grid ColumnDefinitions="*,Auto,*,Auto,*,Auto,*">
+          <!-- S-meter analog face (live dBm → 0–15); FWD power + SWR on TX / fault (WPF port) -->
+          <ctrl:AnalogSMeterControl x:Name="SMeterControl"
+                                    Grid.Column="1"
+                                    Width="180" Height="120"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Value="{Binding SMeter}"
+                                    Dbm="{Binding SMeterDbm}"
+                                    ShowDbm="{Binding SmeterShowDbm, Mode=TwoWay}"
+                                    HoldEnabled="{Binding SmeterHold, Mode=TwoWay}"
+                                    PeakEnabled="{Binding SmeterPeak, Mode=TwoWay}"
+                                    PeakHoldSeconds="2"
+                                    PowerMode="{Binding ShowExternalSwrFace}"
+                                    ForwardWatts="{Binding SwrForwardWatts}"
+                                    Swr="{Binding SwrValue}"
+                                    Fault="{Binding SwrFaultShown}"
+                                    SwrThreshold="{Binding SwrThreshold}"
+                                    ToolTip.Tip="S-meter (live). Click the reading for S units / dBm. On TX with the SWR meter on: FWD power needle + SWR digital; a fault shows a red RESET."/>
+
+          <!-- VFO block: two 154 faces, 6 px gap, button row. Centered in the meter row. -->
+          <Grid Grid.Column="3" ColumnDefinitions="154,6,154" RowDefinitions="92,4,24"
+                Margin="3,0" VerticalAlignment="Center">
+          <!-- VFO A — click to select; digit wheel. Double-click cycles Step. -->
+          <Border x:Name="VfoAPanel"
+                  Grid.Row="0" Grid.Column="0"
+                  Width="154"
+                  Height="92"
+                  VerticalAlignment="Center"
+                  Background="{DynamicResource UiVfoBezelBrush}"
+                  CornerRadius="4"
+                  Padding="3"
+                  Cursor="SizeNorthSouth"
+                  Classes.mscc-vfo-active="{Binding UseVfoA}"
+                  Classes.mscc-vfo-idle="{Binding !UseVfoA}"
+                  ToolTip.Tip="Click to select VFO A. Point at a digit and roll the wheel to tune that digit (digits to the right go to 0). Double-click cycles Step."
+                  Focusable="True"
+                  PointerPressed="VfoAPanel_OnPointerPressed"
+                  PointerWheelChanged="VfoAPanel_OnPointerWheelChanged"
+                  DoubleTapped="VfoAPanel_OnDoubleTapped">
+            <Grid>
+              <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2" ClipToBounds="True"/>
+              <!-- Cream only. Digits and the band strip stay above this. -->
+              <Border Background="Black" CornerRadius="2" IsHitTestVisible="False"
+                      Opacity="{Binding BacklightDimOpacity}"/>
+              <Border BorderThickness="2,2,0,0" BorderBrush="{DynamicResource UiVfoBevelDarkBrush}"
+                      CornerRadius="2" IsHitTestVisible="False"/>
+              <Border BorderThickness="0,0,2,2" BorderBrush="{DynamicResource UiVfoBevelLightBrush}"
+                      CornerRadius="2" IsHitTestVisible="False"/>
+              <Border Height="6" VerticalAlignment="Top" Margin="2,2,2,0"
+                      Background="{DynamicResource UiVfoLcdShadeBrush}" IsHitTestVisible="False"/>
+              <Grid Margin="4,2,4,3" RowDefinitions="15,*,15" ColumnDefinitions="Auto,*">
+                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Panel Width="7" Height="7" Margin="0,0,4,0" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource UiVfoActiveDotBrush}"
+                             IsVisible="{Binding UseVfoA}"/>
+                  </Panel>
+                  <TextBlock Text="VFO A" FontSize="10" FontWeight="Bold"
+                             Foreground="{DynamicResource UiVfoLabelBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ModeText}" FontSize="12" FontWeight="Bold"
+                           Foreground="{DynamicResource UiVfoModeBrush}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right"
+                            VerticalAlignment="Center" Spacing="0">
+                  <TextBlock x:Name="VfoAFreqText"
+                             Text="{Binding VfoAMhzKhz}" FontSize="27" FontWeight="Bold"
+                             FontFamily="Consolas, Courier New, monospace"
+                             Foreground="{DynamicResource UiVfoDigitBrush}"
+                             VerticalAlignment="Bottom" Tag="3"
+                             PointerWheelChanged="VfoAFreqText_OnPointerWheelChanged"/>
+                  <TextBlock x:Name="VfoAFreqHzText"
+                             Text="{Binding VfoAHz}" FontSize="19" FontWeight="Bold"
+                             FontFamily="Consolas, Courier New, monospace"
+                             Foreground="{DynamicResource UiVfoDigitHzBrush}"
+                             VerticalAlignment="Bottom" Margin="3,0,0,2" Tag="0"
+                             PointerWheelChanged="VfoAFreqText_OnPointerWheelChanged"/>
+                </StackPanel>
+                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource UiVfoStripBrush}" CornerRadius="1">
+                  <TextBlock Text="{Binding VfoABandText}" FontSize="9" FontWeight="SemiBold"
+                             Foreground="{DynamicResource UiVfoStripTextBrush}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding VfoABandText}"/>
+                </Border>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <!-- VFO B — click select, digit wheel, radio CMD_SET_VFO -->
+          <Border x:Name="VfoBPanel"
+                  Grid.Row="0" Grid.Column="2"
+                  Width="154"
+                  Height="92"
+                  VerticalAlignment="Center"
+                  Background="{DynamicResource UiVfoBezelBrush}"
+                  CornerRadius="4"
+                  Padding="3"
+                  Cursor="SizeNorthSouth"
+                  Classes.mscc-vfo-active="{Binding UseVfoB}"
+                  Classes.mscc-vfo-idle="{Binding UseVfoA}"
+                  ToolTip.Tip="Click to select VFO B. Point at a digit and roll the wheel to tune that digit (digits to the right go to 0)."
+                  Focusable="True"
+                  PointerPressed="VfoBPanel_OnPointerPressed"
+                  PointerWheelChanged="VfoBPanel_OnPointerWheelChanged">
+            <Grid>
+              <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2" ClipToBounds="True"/>
+              <Border Background="Black" CornerRadius="2" IsHitTestVisible="False"
+                      Opacity="{Binding BacklightDimOpacity}"/>
+              <Border BorderThickness="2,2,0,0" BorderBrush="{DynamicResource UiVfoBevelDarkBrush}"
+                      CornerRadius="2" IsHitTestVisible="False"/>
+              <Border BorderThickness="0,0,2,2" BorderBrush="{DynamicResource UiVfoBevelLightBrush}"
+                      CornerRadius="2" IsHitTestVisible="False"/>
+              <Border Height="6" VerticalAlignment="Top" Margin="2,2,2,0"
+                      Background="{DynamicResource UiVfoLcdShadeBrush}" IsHitTestVisible="False"/>
+              <Grid Margin="4,2,4,3" RowDefinitions="15,*,15" ColumnDefinitions="Auto,*">
+                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Panel Width="7" Height="7" Margin="0,0,4,0" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource UiVfoActiveDotBrush}"
+                             IsVisible="{Binding UseVfoB}"/>
+                  </Panel>
+                  <TextBlock Text="VFO B" FontSize="10" FontWeight="Bold"
+                             Foreground="{DynamicResource UiVfoLabelBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VfoBModeText}" FontSize="12" FontWeight="Bold"
+                           Foreground="{DynamicResource UiVfoModeBrush}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right"
+                            VerticalAlignment="Center" Spacing="0">
+                  <TextBlock x:Name="VfoBFreqText"
+                             Text="{Binding VfoBMhzKhz}" FontSize="27" FontWeight="Bold"
+                             FontFamily="Consolas, Courier New, monospace"
+                             Foreground="{DynamicResource UiVfoDigitBrush}"
+                             VerticalAlignment="Bottom" Tag="3"
+                             PointerWheelChanged="VfoBFreqText_OnPointerWheelChanged"/>
+                  <TextBlock x:Name="VfoBFreqHzText"
+                             Text="{Binding VfoBHz}" FontSize="19" FontWeight="Bold"
+                             FontFamily="Consolas, Courier New, monospace"
+                             Foreground="{DynamicResource UiVfoDigitHzBrush}"
+                             VerticalAlignment="Bottom" Margin="3,0,0,2" Tag="0"
+                             PointerWheelChanged="VfoBFreqText_OnPointerWheelChanged"/>
+                </StackPanel>
+                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource UiVfoStripBrush}" CornerRadius="1">
+                  <TextBlock Text="{Binding VfoBBandText}" FontSize="9" FontWeight="SemiBold"
+                             Foreground="{DynamicResource UiVfoStripTextBrush}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding VfoBBandText}"/>
+                </Border>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
+                ColumnDefinitions="*,*,*,*,*" ColumnSpacing="3" Height="24">
+            <Button Grid.Column="0" Content="A&gt;B" Classes="mscc-bar mscc-nobar"
+                    Command="{Binding CopyVfoAToBCommand}"
+                    FontSize="10" FontWeight="Bold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTip.Tip="Copy VFO A frequency and mode to VFO B."/>
+            <Button Grid.Column="1" Content="B&gt;A" Classes="mscc-bar mscc-nobar"
+                    Command="{Binding CopyVfoBToACommand}"
+                    FontSize="10" FontWeight="Bold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTip.Tip="Copy VFO B frequency and mode to VFO A."/>
+            <Button Grid.Column="2" Content="A&lt;&gt;B" Classes="mscc-bar mscc-nobar"
+                    Command="{Binding SwapVfosCommand}"
+                    FontSize="10" FontWeight="Bold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTip.Tip="Swap VFO A and VFO B."/>
+            <Button Grid.Column="3" Content="SPLIT" Classes="mscc-bar"
+                    Command="{Binding ToggleSplitCommand}"
+                    Classes.mscc-selected="{Binding SplitDisplayOn}"
+                    FontSize="10" FontWeight="Bold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTip.Tip="Split: receive on VFO A, transmit on VFO B."/>
+            <Button Grid.Column="4" Content="{Binding StepLabel}" Classes="mscc-bar mscc-nobar"
+                    Command="{Binding CycleStepCommand}"
+                    FontSize="10" FontWeight="Bold"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTip.Tip="Tuning step. Click to change."/>
+          </Grid>
+          </Grid>
+
+          <!-- ALC analog face (live 0–100, HOLD/Peak like WPF) -->
+          <ctrl:AnalogAlcMeterControl Grid.Column="5"
+                                      Width="180" Height="120"
+                                      VerticalAlignment="Center"
+                                      Value="{Binding AlcValue}"
+                                      HoldEnabled="{Binding AlcHold, Mode=TwoWay}"
+                                      PeakEnabled="{Binding AlcPeak, Mode=TwoWay}"
+                                      PeakHoldSeconds="2"
+                                      ToolTip.Tip="ALC meter (live 0–100, smoothed)."/>
+        </Grid>
+      </Border>
+
+      <!-- Band bar: LF | HF | GEN (FW major gates HF/LF) -->
+      <Border Grid.Row="1" Classes="mscc-panel" Margin="0,0,0,2" Padding="3,3">
+        <Grid ColumnDefinitions="*,*,*,*,*,*,*,*,*,*,*,*,*"
+              ColumnSpacing="2">
+          <!-- LF — Geminus only -->
+          <Button Grid.Column="0" Content="2200" Classes="mscc-bar"
+                  Command="{Binding SelectBandCommand}" CommandParameter="2200"
+                  IsEnabled="{Binding LfBandsEnabled}"
+                  Classes.mscc-selected="{Binding BandIs2200}"
+                  MinHeight="26" FontSize="10" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="2200m — Geminus / LF"/>
+          <Button Grid.Column="1" Content="630" Classes="mscc-bar"
+                  Command="{Binding SelectBandCommand}" CommandParameter="630"
+                  IsEnabled="{Binding LfBandsEnabled}"
+                  Classes.mscc-selected="{Binding BandIs630}"
+                  MinHeight="26" FontSize="10" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="630m — Geminus / LF"/>
+          <!-- HF — Proficio only -->
+          <Button Grid.Column="2" Content="160" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="160"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs160}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="160m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="3" Content="80" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="80"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs80}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="80m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="4" Content="60" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="60"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs60}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="60m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="5" Content="40" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="40"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs40}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="40m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="6" Content="30" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="30"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs30}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="30m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="7" Content="20" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="20"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs20}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="20m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="8" Content="17" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="17"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs17}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="17m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="9" Content="15" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="15"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs15}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="15m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="10" Content="12" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="12"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs12}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="12m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="11" Content="10" Classes="mscc-bar" Command="{Binding SelectBandCommand}" CommandParameter="10"
+                  IsEnabled="{Binding HfBandsEnabled}" Classes.mscc-selected="{Binding BandIs10}"
+                  MinHeight="26" FontSize="11" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="10m. Returns to your last frequency, mode and filters on this band."/>
+          <Button Grid.Column="12" Content="{Binding GenButtonText}" Classes="mscc-bar"
+                  Command="{Binding SelectGenCommand}"
+                  Classes.mscc-selected="{Binding BandIsGen}"
+                  MinHeight="26" FontSize="10" FontWeight="Bold"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip.Tip="{Binding GenButtonTip}"/>
+        </Grid>
+      </Border>
+
+      <!-- Tabs — full WPF-style names, larger font (App styles) -->
+      <TabControl x:Name="MainTabs" Grid.Row="2" SelectionChanged="MainTabs_OnSelectionChanged">
+        <TabItem Header="MAIN">
+          <Grid RowDefinitions="Auto,*" PointerWheelChanged="MainTab_OnPointerWheelChanged">
+            <!-- WPF port: TIME DISPLAY clock bar (S/W → TIME DISPLAY) -->
+            <Border Grid.Row="0" Margin="4,0,4,4" Background="{DynamicResource UiWellFillBrush}" Padding="4" CornerRadius="2"
+                    IsVisible="{Binding TimeDisplayOn}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="LOCAL " Foreground="{DynamicResource UiFaceTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding LocalTimeDisplay}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="13" FontWeight="Bold"
+                           FontFamily="Consolas, Courier New, monospace" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding LocalDateDisplay}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,16,0"/>
+                <TextBlock Text="UTC " Foreground="{DynamicResource UiFaceTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBlock Text="{Binding UtcTimeDisplay}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="13" FontWeight="Bold"
+                           FontFamily="Consolas, Courier New, monospace" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding UtcDateDisplay}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="4,0,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Row="1" Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+              <Grid>
+                <Border Background="#FF0A0A12" CornerRadius="2"/>
+                <ctrl:SpectrumDisplayControl x:Name="SpectrumDisplay"
+                                             SpectrumUpdate="{Binding CurrentSpectrum}"
+                                             ZoomFactor="{Binding SpectrumZoom}"/>
+                <Border BorderThickness="2,2,0,0" BorderBrush="{DynamicResource UiVfoBevelDarkBrush}"
+                        CornerRadius="2" IsHitTestVisible="False"/>
+                <Border BorderThickness="0,0,2,2" BorderBrush="{DynamicResource UiVfoBevelLightBrush}"
+                        CornerRadius="2" IsHitTestVisible="False"/>
+              </Grid>
+            </Border>
+          </Grid>
+        </TabItem>
+
+        <TabItem Header="CW">
+          <Border Classes="mscc-tab-well" Padding="10">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="0">
+                <TextBlock Text="CW CONTROLS" Classes="mscc-face-heading" Margin="0,0,0,6"/>
+
+                <CheckBox Content="Use external electronic keyer (legacy)"
+                          IsChecked="{Binding ExternalElectronicKeyer}"
+                          Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11"
+                          MinWidth="0" Margin="0,0,0,4"
+                          ToolTip.Tip="Check if you use an external keyer or a Legacy radio. Grays the built-in keyer controls (HOLD still works). Servers must restart to apply."/>
+                <TextBlock Text="Legacy mode: PIC keyer controls grayed — HOLD stays live. Restart backends after change."
+                           FontSize="10" Foreground="{DynamicResource UiFaceWarnTextBrush}" TextWrapping="Wrap"
+                           Margin="0,0,0,6"
+                           IsVisible="{Binding ExternalElectronicKeyer}"/>
+
+                <!-- Lists, then SPEED / FARNSWORTH / HOLD stacked to the right. -->
+                <Grid ColumnDefinitions="Auto,Auto" HorizontalAlignment="Left" Margin="0,0,0,10">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top">
+                    <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
+                      <TextBlock Text="KEYER MODE" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                      <ListBox Classes="mscc-cw-list" Height="75"
+                               ItemsSource="{Binding CwKeyerModeOptions}"
+                               SelectedIndex="{Binding CwKeyerMode}"
+                               FontSize="11"
+                               IsEnabled="{Binding IsConnected}"/>
+                    </StackPanel>
+                    <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
+                      <TextBlock Text="SPACING" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                      <ListBox Classes="mscc-cw-list" Height="60"
+                               ItemsSource="{Binding CwSpacingOptions}"
+                               SelectedIndex="{Binding CwSpacing}"
+                               FontSize="11"
+                               IsEnabled="{Binding IsConnected}"/>
+                    </StackPanel>
+                    <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
+                      <TextBlock Text="PADDLE" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                      <ListBox Classes="mscc-cw-list" Height="60"
+                               ItemsSource="{Binding CwPaddleOptions}"
+                               SelectedIndex="{Binding CwPaddle}"
+                               FontSize="11"
+                               IsEnabled="{Binding IsConnected}"/>
+                    </StackPanel>
+                    <StackPanel Margin="5,0" IsEnabled="{Binding PicKeyerControlsEnabled}">
+                      <TextBlock Text="WEIGHT" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                      <ListBox Classes="mscc-cw-list" Height="75"
+                               ItemsSource="{Binding CwWeightOptions}"
+                               SelectedIndex="{Binding CwWeightIndex}"
+                               FontSize="11"
+                               IsEnabled="{Binding IsConnected}"/>
+                    </StackPanel>
+                    <StackPanel Margin="5,0">
+                      <TextBlock Text="PITCH" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                      <ListBox Classes="mscc-cw-list" Height="100"
+                               ItemsSource="{Binding CwPitchOptions}"
+                               SelectedIndex="{Binding CwPitchIndex}"
+                               FontSize="11"
+                               IsEnabled="{Binding IsConnected}"/>
+                    </StackPanel>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8" IsEnabled="{Binding PicKeyerControlsEnabled}">
+                      <TextBlock Text="SPEED" Width="78" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center" FontSize="10"/>
+                      <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="3,1" MinWidth="35">
+                        <TextBlock Text="{Binding CwSpeed}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                      <Button Content="−" Classes="mscc-bar mscc-nobar" Width="24" Height="22" Margin="2,0"
+                              FontSize="11" FontWeight="Bold"
+                              Command="{Binding DecCwSpeedCommand}"/>
+                      <Button Content="+" Classes="mscc-bar mscc-nobar" Width="24" Height="22" Margin="0,0,2,0"
+                              FontSize="11" FontWeight="Bold"
+                              Command="{Binding IncCwSpeedCommand}"/>
+                      <TextBlock Text="WPM" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="9"
+                                 VerticalAlignment="Center" Margin="4,0"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8" IsEnabled="{Binding PicKeyerControlsEnabled}"
+                                ToolTip.Tip="Farnsworth spacing. SPEED = letter speed; this opens gaps between letters/words (Off or 5–60). Used for CQ memory play, and for the paddles when PADDLE is ticked.">
+                      <TextBlock Text="FARNSWORTH" Width="78" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center" FontSize="10"/>
+                      <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="3,1" MinWidth="35">
+                        <TextBlock Text="{Binding CwMemTextWpmLabel}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                      <Button Content="−" Classes="mscc-bar mscc-nobar" Width="24" Height="22" Margin="2,0"
+                              FontSize="11" FontWeight="Bold"
+                              Command="{Binding DecCwMemTextWpmCommand}"/>
+                      <Button Content="+" Classes="mscc-bar mscc-nobar" Width="24" Height="22" Margin="0,0,2,0"
+                              FontSize="11" FontWeight="Bold"
+                              Command="{Binding IncCwMemTextWpmCommand}"/>
+                      <TextBlock Text="WPM" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="9"
+                                 VerticalAlignment="Center" Margin="4,0"/>
+                      <CheckBox Content="PADDLE" IsChecked="{Binding CwPaddleFarnsworth}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10"
+                                MinWidth="0" VerticalAlignment="Center" Margin="6,0,0,0"
+                                ToolTip.Tip="Farnsworth on the paddles: the keyer sends your letters at SPEED with gaps set by FARNSWORTH (0x9D, kept by ms-sdr in cw.ini)."/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                      <TextBlock Text="HOLD" Width="78" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center" FontSize="10"/>
+                      <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="3,1" MinWidth="35">
+                        <TextBlock Text="{Binding CwHold}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                      <Button Content="−" Classes="mscc-bar mscc-nobar" Width="24" Height="22" Margin="2,0"
+                              FontSize="11" FontWeight="Bold"
+                              Command="{Binding DecCwHoldCommand}"/>
+                      <Button Content="+" Classes="mscc-bar mscc-nobar" Width="24" Height="22" Margin="0,0,2,0"
+                              FontSize="11" FontWeight="Bold"
+                              Command="{Binding IncCwHoldCommand}"/>
+                      <TextBlock Text="ms" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="9"
+                                 VerticalAlignment="Center" Margin="4,0"/>
+                    </StackPanel>
+
+                    <CheckBox Content="POTENTIA / QSK" IsChecked="{Binding CwQsk}"
+                              IsEnabled="{Binding IsConnected}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10"
+                              MinWidth="0" VerticalAlignment="Center"
+                              ToolTip.Tip="Potentia 50/100 attached: amp line and PA keyed together (QSK, no amp key delay)."/>
+                  </StackPanel>
+                </Grid>
+
+                <!-- Keyer CQ memory: 4 slots × 48 chars; R=store to PIC, P=play once -->
+                <TextBlock Text="CQ MEMORY" Classes="mscc-face-heading" Margin="0,4,0,4"/>
+                <TextBlock Text="R stores slot to keyer (EEPROM). P plays that slot once. Paddle aborts play. Max 48 chars. Text sticky in client; not read back from radio."
+                           FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"
+                           Margin="0,0,0,6"/>
+
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" HorizontalAlignment="Stretch" MaxWidth="672"
+                      RowDefinitions="Auto,Auto,Auto,Auto"
+                      IsEnabled="{Binding KeyerMemPanelEnabled}">
+                  <!-- Slot 0 -->
+                  <TextBox Grid.Row="0" Grid.Column="0" MinWidth="535" MaxWidth="560" HorizontalAlignment="Stretch" Margin="0,2,6,2" Padding="4,3" MaxLength="48"
+                           Text="{Binding KeyerMem0}" FontSize="18" FontFamily="Consolas, DejaVu Sans Mono, Liberation Mono, Courier New, monospace"
+                           PlaceholderText="Slot 0 message (max 48)"/>
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding KeyerMem0Count}"
+                             Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
+                  <Button Grid.Row="0" Grid.Column="2" Content="R" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,4,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding RecordKeyerMemCommand}" CommandParameter="0"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Store this message in the radio's keyer."/>
+                  <Button Grid.Row="0" Grid.Column="3" Content="P" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,0,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding PlayKeyerMemCommand}" CommandParameter="0"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Send this message once. Touch the paddle to stop."/>
+
+                  <!-- Slot 1 -->
+                  <TextBox Grid.Row="1" Grid.Column="0" MinWidth="535" MaxWidth="560" HorizontalAlignment="Stretch" Margin="0,2,6,2" Padding="4,3" MaxLength="48"
+                           Text="{Binding KeyerMem1}" FontSize="18" FontFamily="Consolas, DejaVu Sans Mono, Liberation Mono, Courier New, monospace"
+                           PlaceholderText="Slot 1 message (max 48)"/>
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding KeyerMem1Count}"
+                             Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
+                  <Button Grid.Row="1" Grid.Column="2" Content="R" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,4,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding RecordKeyerMemCommand}" CommandParameter="1"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Store this message in the radio's keyer."/>
+                  <Button Grid.Row="1" Grid.Column="3" Content="P" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,0,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding PlayKeyerMemCommand}" CommandParameter="1"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Send this message once. Touch the paddle to stop."/>
+
+                  <!-- Slot 2 -->
+                  <TextBox Grid.Row="2" Grid.Column="0" MinWidth="535" MaxWidth="560" HorizontalAlignment="Stretch" Margin="0,2,6,2" Padding="4,3" MaxLength="48"
+                           Text="{Binding KeyerMem2}" FontSize="18" FontFamily="Consolas, DejaVu Sans Mono, Liberation Mono, Courier New, monospace"
+                           PlaceholderText="Slot 2 message (max 48)"/>
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding KeyerMem2Count}"
+                             Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
+                  <Button Grid.Row="2" Grid.Column="2" Content="R" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,4,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding RecordKeyerMemCommand}" CommandParameter="2"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Store this message in the radio's keyer."/>
+                  <Button Grid.Row="2" Grid.Column="3" Content="P" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,0,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding PlayKeyerMemCommand}" CommandParameter="2"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Send this message once. Touch the paddle to stop."/>
+
+                  <!-- Slot 3 -->
+                  <TextBox Grid.Row="3" Grid.Column="0" MinWidth="535" MaxWidth="560" HorizontalAlignment="Stretch" Margin="0,2,6,2" Padding="4,3" MaxLength="48"
+                           Text="{Binding KeyerMem3}" FontSize="18" FontFamily="Consolas, DejaVu Sans Mono, Liberation Mono, Courier New, monospace"
+                           PlaceholderText="Slot 3 message (max 48)"/>
+                  <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding KeyerMem3Count}"
+                             Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,6,0" MinWidth="36"/>
+                  <Button Grid.Row="3" Grid.Column="2" Content="R" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,4,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding RecordKeyerMemCommand}" CommandParameter="3"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Store this message in the radio's keyer."/>
+                  <Button Grid.Row="3" Grid.Column="3" Content="P" Classes="mscc-bar mscc-nobar" Width="30" Height="24"
+                          Margin="0,2,0,2" FontSize="11" FontWeight="Bold"
+                          Command="{Binding PlayKeyerMemCommand}" CommandParameter="3"
+                          IsEnabled="{Binding IsConnected}"
+                          ToolTip.Tip="Send this message once. Touch the paddle to stop."/>
+                </Grid>
+
+                <TextBlock Text="{Binding KeyerMemStatus}" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                           TextWrapping="Wrap" MinHeight="16"/>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </TabItem>
+
+        <TabItem Header="RX/TX">
+          <Border Classes="mscc-tab-well" Padding="8">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Border Grid.Column="0" Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="0">
+                  <StackPanel Spacing="0">
+                    <TextBlock Text="POWER LEVELS" Classes="mscc-face-heading" Margin="0,0,0,6"/>
+
+                    <Grid ColumnDefinitions="90,*,Auto" Height="24" Margin="0,0,0,4">
+                      <TextBlock Classes="mscc-label" Text="Tune Power" FontSize="11" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                              SmallChange="1"
+                              Value="{Binding TunePowerPercent}"
+                              IsEnabled="{Binding IsConnected}"/>
+                      <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                              Padding="3,1" MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TunePowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                    </Grid>
+                    <Grid ColumnDefinitions="90,*,Auto" Height="24" Margin="0,0,0,4">
+                      <TextBlock Classes="mscc-label" Text="CW Power" FontSize="11" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                              SmallChange="1"
+                              Value="{Binding CwPowerPercent}"
+                              IsEnabled="{Binding IsConnected}"/>
+                      <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                              Padding="3,1" MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CwPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                    </Grid>
+                    <Grid ColumnDefinitions="90,*,Auto" Height="24" Margin="0,0,0,4">
+                      <TextBlock Classes="mscc-label" Text="SSB Power" FontSize="11" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                              SmallChange="1"
+                              Value="{Binding SsbPowerPercent}"
+                              IsEnabled="{Binding IsConnected}"/>
+                      <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                              Padding="3,1" MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SsbPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                    </Grid>
+                    <Grid ColumnDefinitions="90,*,Auto" Height="24" Margin="0,0,0,4">
+                      <TextBlock Classes="mscc-label" Text="AM Carrier" FontSize="11" VerticalAlignment="Center"/>
+                      <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                              SmallChange="1"
+                              Value="{Binding AmCarrierPercent}"
+                              IsEnabled="{Binding IsConnected}"/>
+                      <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                              Padding="3,1" MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding AmCarrierPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                    </Grid>
+                    <Grid ColumnDefinitions="90,*,Auto" Height="24" Margin="0,0,0,10">
+                      <TextBlock Classes="mscc-label" Text="FM Power" FontSize="11" VerticalAlignment="Center"
+                                 ToolTip.Tip="NFM TX drive (independent of AM carrier)."/>
+                      <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                              SmallChange="1"
+                              Value="{Binding FmPowerPercent}"
+                              IsEnabled="{Binding IsConnected}"
+                              ToolTip.Tip="NFM TX drive (independent of AM carrier)."/>
+                      <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                              Padding="3,1" MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding FmPowerPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                      </Border>
+                    </Grid>
+
+                    <TextBlock Text="DEFAULT FILTERS" Classes="mscc-face-heading" Margin="0,4,0,6"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                      <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="LOW" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                        <ListBox Classes="mscc-compact-list" Height="100"
+                                 ItemsSource="{Binding LowCutOptions}"
+                                 SelectedIndex="{Binding LowCutDefaultIndex}"
+                                 FontSize="11"
+                                 IsEnabled="{Binding IsConnected}"
+                                 ToolTip.Tip="Default low cut"/>
+                      </StackPanel>
+                      <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="HIGH" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                        <ListBox Classes="mscc-compact-list" Height="100"
+                                 ItemsSource="{Binding HighCutOptions}"
+                                 SelectedIndex="{Binding HighCutDefaultIndex}"
+                                 FontSize="11"
+                                 IsEnabled="{Binding IsConnected}"
+                                 ToolTip.Tip="Default high cut"/>
+                      </StackPanel>
+                      <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="CW" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                        <ListBox Classes="mscc-compact-list" Height="60"
+                                 ItemsSource="{Binding CwFilterOptions}"
+                                 SelectedIndex="{Binding CwFilterDefaultIndex}"
+                                 FontSize="11"
+                                 IsEnabled="{Binding IsConnected}"
+                                 ToolTip.Tip="Default CW bandwidth"/>
+                      </StackPanel>
+                      <StackPanel>
+                        <TextBlock Text="TX" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                        <ListBox Classes="mscc-compact-list" Height="100"
+                                 ItemsSource="{Binding TxOptions}"
+                                 SelectedIndex="{Binding TxDefaultIndex}"
+                                 FontSize="11"
+                                 IsEnabled="{Binding IsConnected}"
+                                 ToolTip.Tip="Default TX high cut"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="0">
+                  <StackPanel Spacing="0">
+                    <Grid ColumnDefinitions="Auto,Auto" HorizontalAlignment="Left">
+                      <TextBlock Grid.Column="0" Text="TX OPTIONS" Classes="mscc-face-heading" Margin="0,0,8,6"/>
+                      <TextBlock Grid.Column="1" Text="PROCESSING" Classes="mscc-face-heading" Margin="0,0,0,6"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                      <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="TX BW" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                        <ListBox Classes="mscc-compact-list" Height="100"
+                                 ItemsSource="{Binding TxOptions}"
+                                 SelectedIndex="{Binding TxBandwidthIndex}"
+                                 FontSize="11"
+                                 IsEnabled="{Binding IsConnected}"
+                                 ToolTip.Tip="Active TX bandwidth"/>
+                      </StackPanel>
+                      <StackPanel>
+                        <TextBlock Text="AGC" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Center" FontSize="10"/>
+                        <ListBox Classes="mscc-compact-list" Height="100"
+                                 ItemsSource="{Binding AgcOptions}"
+                                 SelectedIndex="{Binding AgcLevel}"
+                                 FontSize="11"
+                                 IsEnabled="{Binding IsConnected}"/>
+                      </StackPanel>
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" HorizontalAlignment="Left" Margin="0,10,0,0">
+                      <Button Grid.Row="0" Grid.Column="0" Content="QRP" Classes="mscc-bar" Width="100" Height="28" Margin="0,0,6,6"
+                              Command="{Binding SelectQrpCommand}"
+                              Classes.mscc-selected="{Binding QrpMode}"
+                              ToolTip.Tip="Barefoot power (same as AMP off). 100 % = your QRP CAL level (5 W)."/>
+                      <Button Grid.Row="0" Grid.Column="1" Content="AMP" Classes="mscc-bar" Width="100" Height="28" Margin="0,0,0,6"
+                              Command="{Binding SelectFullPowerCommand}"
+                              Classes.mscc-selected="{Binding FullPower}"
+                              ToolTip.Tip="Amplifier setting (same as AMP on). Uses the AMP CAL table; never drives above your QRP CAL level."/>
+                      <Button Grid.Row="1" Grid.Column="0" Content="Tune" Classes="mscc-bar" Width="100" Height="28" Margin="0,0,6,0"
+                              Command="{Binding ToggleTuneCommand}"
+                              Classes.mscc-tx-on="{Binding TuneMode}"
+                              IsEnabled="{Binding CanUserControlTransmit}"
+                              ToolTip.Tip="Antenna tune: TUNE mode + carrier (Tune Power). Red when on."/>
+                      <Button Grid.Row="1" Grid.Column="1" Content="2 TONE" Classes="mscc-bar" Width="100" Height="28" Margin="0,0,0,0"
+                              Command="{Binding ToggleTwoToneCommand}"
+                              Classes.mscc-selected="{Binding TwoToneArmed}"
+                              IsEnabled="{Binding CanUserControlTransmit}"
+                              ToolTip.Tip="Arms the two-tone test (700 + 1900 Hz). Then TUN transmits the two tones in SSB (USB unless already USB/LSB) through the voice path. Level = SSB power slider: at 100 % the peaks reach the TUN level (each tone 6 dB down) if the ALC allows it. Press again to disarm."/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </ScrollViewer>
+          </Border>
+        </TabItem>
+
+        <TabItem Header="FAVORITES">
+          <Border Classes="mscc-tab-well" Padding="10">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+              <TextBlock Grid.Row="0" Text="FAVORITES (BY BAND)"
+                         Classes="mscc-face-heading" FontSize="14" Margin="0,0,0,8"/>
+
+              <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+                <TextBlock Text="Band" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"/>
+                <ComboBox Width="84" Height="26"
+                          ItemsSource="{Binding FavoriteBandChoices}"
+                          SelectedItem="{Binding FavoriteBandFilter}"
+                          FontSize="11" FontWeight="Bold"
+                          ToolTip.Tip="Show favorites for this band only"/>
+                <TextBlock Text="Name" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <TextBox Width="140" Height="26" Classes="mscc-hostport"
+                         Text="{Binding FavoriteNameInput}"
+                         MaxLength="32"
+                         ToolTip.Tip="Name for this band only (e.g. FT-8)"/>
+                <Button Content="SAVE" Classes="mscc-bar mscc-nobar" Width="64" Height="26"
+                        Command="{Binding SaveFavoriteCommand}"
+                        ToolTip.Tip="Store current conditions under this name for the radio's current band"/>
+                <Button Content="RECALL" Classes="mscc-bar mscc-nobar" Width="70" Height="26"
+                        Command="{Binding RecallFavoriteCommand}"
+                        ToolTip.Tip="Apply the selected favorite"/>
+                <Button Content="DELETE" Classes="mscc-bar mscc-nobar" Width="70" Height="26"
+                        Command="{Binding DeleteFavoriteCommand}"
+                        ToolTip.Tip="Remove selected favorite (this session only)"/>
+              </StackPanel>
+
+              <Border Grid.Row="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiCardBorderBrush}" BorderThickness="1" CornerRadius="4">
+                <DockPanel>
+                  <!-- Column headers -->
+                  <Grid DockPanel.Dock="Top" ColumnDefinitions="*,48,52,100,52,72,72,72"
+                        Margin="6,4" Background="{DynamicResource UiInputFillBrush}">
+                    <TextBlock Grid.Column="0" Text="Name" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                    <TextBlock Grid.Column="1" Text="VFO" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                    <TextBlock Grid.Column="2" Text="Band" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                    <TextBlock Grid.Column="3" Text="Frequency" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                    <TextBlock Grid.Column="4" Text="Mode" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                    <TextBlock Grid.Column="5" Text="Low" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                    <TextBlock Grid.Column="6" Text="High" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                    <TextBlock Grid.Column="7" Text="CW" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="11"/>
+                  </Grid>
+                  <ListBox ItemsSource="{Binding FavoritesForBand}"
+                           SelectedItem="{Binding SelectedFavorite}"
+                           Background="Transparent" BorderThickness="0"
+                           FontSize="12">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <Grid ColumnDefinitions="*,48,52,100,52,72,72,72" Margin="2,1">
+                          <TextBlock Grid.Column="0" Text="{Binding Name}" Foreground="{DynamicResource UiInputTextBrush}"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Vfo}" Foreground="{DynamicResource UiInputTextBrush}"/>
+                          <TextBlock Grid.Column="2" Text="{Binding Band}" Foreground="{DynamicResource UiInputTextBrush}"/>
+                          <TextBlock Grid.Column="3" Text="{Binding FrequencyDisplay}"
+                                     FontFamily="Consolas, Courier New, monospace" Foreground="{DynamicResource UiInputTextBrush}"/>
+                          <TextBlock Grid.Column="4" Text="{Binding Mode}" Foreground="{DynamicResource UiInputTextBrush}"/>
+                          <TextBlock Grid.Column="5" Text="{Binding LowCutLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontSize="11"/>
+                          <TextBlock Grid.Column="6" Text="{Binding HighCutLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontSize="11"/>
+                          <TextBlock Grid.Column="7" Text="{Binding CwFilterLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontSize="11"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+              </Border>
+
+              <TextBlock Grid.Row="3" Margin="0,8,0,0" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" TextWrapping="Wrap"
+                         Text="Session-only (not saved to disk yet). Per-band lists: FT-8 on 20m ≠ FT-8 on 15m. SAVE uses the radio's current band. RECALL sets freq / mode / filters."/>
+            </Grid>
+          </Border>
+        </TabItem>
+
+        <!-- QRP CAL: enabled when AMP is off -->
+        <TabItem x:Name="QrpCalTab" Header="QRP CAL" IsEnabled="{Binding IsPowerCalTabEnabled}"
+                 ToolTip.Tip="QRP / transceiver power calibration (AMP must be off)">
+          <Border Classes="mscc-tab-well" Padding="10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="8">
+                <TextBlock Text="QRP / TRANSCEIVER" Classes="mscc-face-heading" FontSize="14"/>
+                <TextBlock Text="{Binding PowerCalTabHint}" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="Turn CALIBRATE off when done and choose Yes to save the band (stored in the radio)." Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
+
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10,8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="CALIBRATION STATUS" Classes="mscc-face-heading" FontSize="12"/>
+                    <ItemsControl ItemsSource="{Binding PowerCalBandStatuses}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <StackPanel HorizontalAlignment="Stretch" Margin="1,0">
+                            <TextBlock Text="{Binding BandLabel}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,0,0,3"/>
+                            <Border Width="14" Height="14" CornerRadius="2" HorizontalAlignment="Center"
+                                    BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Classes="cal-lamp"
+                                    Classes.calibrated="{Binding IsCalibrated}"/>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Green = calibrated (this session). White = not calibrated."
+                               Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="10"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="BAND SELECTION" Classes="mscc-face-heading" FontSize="12"/>
+                    <ItemsControl ItemsSource="{Binding PowerCalBandStatuses}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Content="{Binding BandLabel}" Height="26" Margin="1,0" MinWidth="28"
+                                  HorizontalAlignment="Stretch" FontSize="10" FontWeight="Bold"
+                                  Classes="mscc-bar"
+                                  Classes.mscc-selected="{Binding IsSelected}"
+                                  Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectPowerCalBandCommand}"
+                                  CommandParameter="{Binding BandNumber}"
+                                  ToolTip.Tip="{Binding BandNumber, StringFormat={}{0}m}"/>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+
+                <CheckBox Content="Dummy load / matched antenna confirmed (or Yes on the popup)"
+                          IsChecked="{Binding PowerCalLoadConfirmed}"
+                          Foreground="{DynamicResource UiFaceTextBrush}" FontSize="11"
+                          ToolTip.Tip="CALIBRATE and TX prompt for this. Check here or Yes on the dialog."/>
+
+                <Grid ColumnDefinitions="56,*,Auto" Margin="0,4,0,0">
+                  <TextBlock Text="POWER" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                          SmallChange="1" LargeChange="5"
+                          IsSnapToTickEnabled="True" TickFrequency="1"
+                          Value="{Binding PowerCalSliderValue, Mode=TwoWay}"
+                          IsEnabled="{Binding PowerCalCalibrating}"
+                          ValueChanged="PowerCalSlider_OnValueChanged"
+                          ToolTip.Tip="Adjust output power while CALIBRATE is on (max 5 W)."/>
+                  <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" Margin="8,0,0,0" MinWidth="150" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PowerCalStepLabel}" Foreground="{DynamicResource UiInputTextBrush}"
+                               FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                  <Button Content="{Binding PowerCalTxButtonText}" Classes="mscc-bar" Width="100" Height="28"
+                          Command="{Binding TogglePowerCalTxCommand}"
+                          Classes.mscc-tx-on="{Binding PowerCalTxOn}"
+                          IsEnabled="{Binding PowerCalTxButtonEnabled}"
+                          ToolTip.Tip="Send a carrier at the calibration power."/>
+                  <Button Content="{Binding PowerCalCalibrateButtonText}" Classes="mscc-bar" Width="120" Height="28"
+                          Command="{Binding TogglePowerCalCalibrateCommand}"
+                          Classes.mscc-selected="{Binding PowerCalCalibrating}"
+                          ToolTip.Tip="Start/stop power calibration. Click again, then Yes saves the band in the radio, No restores the previous value."/>
+                  <Button Content="RESET ALL" Classes="mscc-bar mscc-nobar" Width="100" Height="28"
+                          Command="{Binding HardResetPowerCalCommand}"
+                          ToolTip.Tip="Reset QRP power calibration on every band to factory values, in the files AND the radio."/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding PowerCalAcceptPrompt}">
+                  <TextBlock Text="{Binding PowerCalSavePromptText}" Foreground="{DynamicResource UiFaceWarnTextBrush}" VerticalAlignment="Center" FontSize="11"/>
+                  <Button Content="Yes" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding AcceptPowerCalCommand}"
+                          ToolTip.Tip="Save this step for the band (stored in the radio)."/>
+                  <Button Content="No" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding CancelPowerCalCommand}"
+                          ToolTip.Tip="Go back to the previous value. Nothing is saved."/>
+                </StackPanel>
+
+
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </TabItem>
+
+        <!-- AMP CAL: enabled when AMP is on -->
+        <TabItem x:Name="AmpCalTab" Header="AMP CAL" IsEnabled="{Binding IsAmpCalTabEnabled}"
+                 ToolTip.Tip="Power amplifier calibration (AMP must be on)">
+          <Border Classes="mscc-tab-well" Padding="10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="8">
+                <TextBlock Text="POWER AMPLIFIER" Classes="mscc-face-heading" FontSize="14"/>
+                <TextBlock Text="{Binding AmpCalTabHint}" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="When done, press Save settings." Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11"/>
+
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10,8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="CALIBRATION STATUS" Classes="mscc-face-heading" FontSize="12"/>
+                    <ItemsControl ItemsSource="{Binding AmpCalBandStatuses}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <StackPanel HorizontalAlignment="Stretch" Margin="1,0">
+                            <TextBlock Text="{Binding BandLabel}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="10" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,0,0,3"/>
+                            <Border Width="14" Height="14" CornerRadius="2" HorizontalAlignment="Center"
+                                    BorderBrush="{DynamicResource UiValueBoxBorderBrush}" BorderThickness="1" Classes="cal-lamp"
+                                    Classes.calibrated="{Binding IsCalibrated}"/>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Green = calibrated (this session). Needs QRP lamp green for that band before AMP CAL."
+                               Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="10" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="BAND SELECTION" Classes="mscc-face-heading" FontSize="12"/>
+                    <ItemsControl ItemsSource="{Binding AmpCalBandStatuses}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Content="{Binding BandLabel}" Height="26" Margin="1,0" MinWidth="28"
+                                  HorizontalAlignment="Stretch" FontSize="10" FontWeight="Bold"
+                                  Classes="mscc-bar"
+                                  Classes.mscc-selected="{Binding IsSelected}"
+                                  Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectAmpCalBandCommand}"
+                                  CommandParameter="{Binding BandNumber}"/>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="56,*,Auto,Auto" Margin="0,4,0,0">
+                  <TextBlock Text="POWER" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-99" Maximum="0"
+                          SmallChange="1" LargeChange="5"
+                          IsSnapToTickEnabled="True" TickFrequency="1"
+                          Value="{Binding AmpCalSliderValue, Mode=TwoWay}"
+                          IsEnabled="{Binding AmpCalCalibrating}"
+                          ValueChanged="AmpCalSlider_OnValueChanged"
+                          ToolTip.Tip="Adjust amplifier drive while CALIBRATE is on."/>
+                  <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" Margin="8,0,0,0" MinWidth="48" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding AmpCalSliderValue}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
+                               FontSize="11" HorizontalAlignment="Center"/>
+                  </Border>
+                  <Border Grid.Column="3" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" Margin="8,0,0,0" MinWidth="90" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding AmpCalStepLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
+                               FontSize="11" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                  <Button Content="{Binding AmpCalTxButtonText}" Classes="mscc-bar" Width="100" Height="28"
+                          Command="{Binding ToggleAmpCalTxCommand}"
+                          Classes.mscc-tx-on="{Binding AmpCalTxOn}"
+                          IsEnabled="{Binding AmpCalTxButtonEnabled}"
+                          ToolTip.Tip="Send a tune carrier through the amplifier path."/>
+                  <Button Content="{Binding AmpCalCalibrateButtonText}" Classes="mscc-bar" Width="120" Height="28"
+                          Command="{Binding ToggleAmpCalCalibrateCommand}"
+                          Classes.mscc-selected="{Binding AmpCalCalibrating}"
+                          ToolTip.Tip="Start/stop amplifier power calibration. Adjust POWER, then click again to accept. QRP CAL must be done for this band first."/>
+                  <Button Content="RESET ALL" Classes="mscc-bar mscc-nobar" Width="100" Height="28"
+                          Command="{Binding HardResetAmpCalCommand}"
+                          ToolTip.Tip="Clear the amplifier calibration on every band (not calibrated). Stored on the host only."/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding AmpCalAcceptPrompt}">
+                  <TextBlock Text="Accept this AMP calibration?" Foreground="{DynamicResource UiFaceWarnTextBrush}" VerticalAlignment="Center" FontSize="11"/>
+                  <Button Content="Accept" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding AcceptAmpCalCommand}"/>
+                  <Button Content="Reject" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding RejectAmpCalCommand}"/>
+                  <Button Content="Cancel" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding CancelAmpCalCommand}"/>
+                </StackPanel>
+
+
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </TabItem>
+
+        <!-- RX IQ: controls top, spectrum below (no waterfall / no click-tune) -->
+        <TabItem Header="RX IQ" ToolTip.Tip="Receive I/Q calibration — spectrum aids image nulling">
+          <Border Classes="mscc-tab-well" Padding="8">
+            <Grid RowDefinitions="Auto,*">
+              <Border Grid.Row="0" Background="Transparent" BorderThickness="0"
+                      CornerRadius="4" Padding="4,4" Margin="0,0,0,6">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="RECEIVE I/Q" Classes="mscc-face-heading" FontSize="13"/>
+                  <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="BAND" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="48">
+                      <TextBlock Text="{Binding RxIqBandLabel}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
+                                 FontSize="12" HorizontalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="FREQ" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="8,2" MinWidth="110">
+                      <TextBlock Text="{Binding RxIqFreqDisplay}" FontFamily="Consolas, Courier New, monospace"
+                                 Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                    </Border>
+                    <Button Content="{Binding RxIqStartButtonText}" Classes="mscc-bar" Width="88" Height="26"
+                            Command="{Binding StartRxIqCommand}"
+                            Classes.mscc-selected="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Start or end receive image balancing on this band."/>
+                    <CheckBox Content="UP 24 kHz" IsChecked="{Binding RxIqUp24k}"
+                              IsEnabled="{Binding RxIqSessionActive}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="11"
+                              MinWidth="0" VerticalAlignment="Center"
+                              ToolTip.Tip="Add +24 kHz to LO (image nulling aid)"/>
+                    <Button Content="SAVE" Classes="mscc-bar mscc-nobar" Width="58" Height="26"
+                            Command="{Binding ApplyRxIqCommand}"
+                            IsEnabled="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Save this balance value for this band (stored in the radio)."/>
+                    <Button Content="APPLY ALL" Classes="mscc-bar mscc-nobar" Width="72" Height="26"
+                            Command="{Binding ResetAllRxIqCommand}"
+                            IsEnabled="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Copy the current I/Q value to all bands (PC files only; use SAVE per band to store it in the radio)."/>
+                    <Button Content="RESET ALL" Classes="mscc-bar mscc-nobar" Width="72" Height="26" Margin="8,0,0,0"
+                            Command="{Binding HardResetRxIqCommand}"
+                            ToolTip.Tip="Reset RX I/Q on every band to factory (no correction), in the files AND the radio."/>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <TextBlock Text="I/Q OFFSET" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" FontSize="11"
+                               Width="88" VerticalAlignment="Center"/>
+                    <Slider Width="220" Classes="mscc-physical" Minimum="-200" Maximum="200"
+                            SmallChange="1" VerticalAlignment="Center"
+                            Value="{Binding RxIqOffset}" IsEnabled="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Adjust for the weakest image signal."/>
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                            Padding="3,1" Margin="8,0,0,0" MinWidth="48" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding RxIqOffset}" Foreground="{DynamicResource UiInputTextBrush}"
+                                 FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
+                    </Border>
+                    <Button Content="ZERO" Classes="mscc-bar mscc-nobar" Width="56" Height="24" Margin="8,0,0,0"
+                            Command="{Binding ZeroRxIqOffsetCommand}"
+                            IsEnabled="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Set the balance to 0 and save."/>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <TextBlock Text="LO FINE (Hz)" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" FontSize="11"
+                               Width="88" VerticalAlignment="Center"/>
+                    <Slider Width="220" Classes="mscc-physical" Minimum="-1000" Maximum="2009"
+                            SmallChange="1" VerticalAlignment="Center"
+                            Value="{Binding RxIqFreqOffsetHz}" IsEnabled="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Fine-tune the receiver during balancing (Hz)."/>
+                    <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                            Padding="3,1" Margin="8,0,0,0" MinWidth="56" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding RxIqFreqOffsetHz}" Foreground="{DynamicResource UiInputTextBrush}"
+                                 FontWeight="Bold" FontSize="11" HorizontalAlignment="Center"/>
+                    </Border>
+                    <Button Content="RESET FREQ" Classes="mscc-bar mscc-nobar" Width="88" Height="24" Margin="8,0,0,0"
+                            Command="{Binding ResetRxIqFreqCommand}"
+                            IsEnabled="{Binding RxIqSessionActive}"
+                            ToolTip.Tip="Clear LO fine offset and retune base [+24 kHz]"/>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding RxIqResetAllPrompt}">
+                    <TextBlock Text="Set ALL bands to the current I/Q value?" Foreground="{DynamicResource UiFaceWarnTextBrush}" FontSize="11" VerticalAlignment="Center"/>
+                    <Button Content="Confirm" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                            Command="{Binding ConfirmResetAllRxIqCommand}"/>
+                    <Button Content="Cancel" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                            Command="{Binding CancelResetAllRxIqCommand}"/>
+                  </StackPanel>
+
+                  <TextBlock Text="{Binding RxIqStatus}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Row="1" Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+                <Grid>
+                  <Border Background="#FF0A0A12" CornerRadius="2"/>
+                  <ctrl:SpectrumDisplayControl SpectrumUpdate="{Binding CurrentSpectrum}"
+                                               ZoomFactor="{Binding SpectrumZoom}"
+                                               IsInteractive="False"
+                                               ShowWaterfall="False"
+                                               MinHeight="220"/>
+                  <Border BorderThickness="2,2,0,0" BorderBrush="{DynamicResource UiVfoBevelDarkBrush}"
+                          CornerRadius="2" IsHitTestVisible="False"/>
+                  <Border BorderThickness="0,0,2,2" BorderBrush="{DynamicResource UiVfoBevelLightBrush}"
+                          CornerRadius="2" IsHitTestVisible="False"/>
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+        </TabItem>
+
+        <!-- TX IQ: QRP only (AMP off) -->
+        <TabItem x:Name="TxIqTab" Header="TX IQ" IsEnabled="{Binding IsTxIqTabEnabled}"
+                 ToolTip.Tip="Transmit I/Q balance — QRP only (AMP off)">
+          <Border Classes="mscc-tab-well" Padding="10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="8">
+                <TextBlock Text="TRANSMIT I/Q BALANCE" Classes="mscc-face-heading" FontSize="14"/>
+                <TextBlock Text="{Binding TxIqTabHint}" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="SAVE stores the value for the selected band (in the radio)." Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11"/>
+
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="BAND SELECTION" Classes="mscc-face-heading" FontSize="12"/>
+                    <ItemsControl ItemsSource="{Binding TxIqBandItems}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Content="{Binding BandLabel}" Height="26" Margin="1,0" MinWidth="28"
+                                  HorizontalAlignment="Stretch" FontSize="10" FontWeight="Bold"
+                                  Classes="mscc-bar"
+                                  Classes.mscc-selected="{Binding IsSelected}"
+                                  IsEnabled="{Binding $parent[Window].((vm:MainViewModel)DataContext).TxIqBandSelectEnabled}"
+                                  Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SelectTxIqBandCommand}"
+                                  CommandParameter="{Binding BandNumber}"/>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="70,*,Auto">
+                  <TextBlock Text="POWER" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100"
+                          SmallChange="1"
+                          Value="{Binding TxIqPower}"
+                          ToolTip.Tip="Test carrier power."/>
+                  <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" Margin="12,0,0,0" MinWidth="48" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TxIqPower}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
+                               FontSize="11" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+
+                <Grid ColumnDefinitions="70,*,Auto">
+                  <TextBlock Text="OFFSET" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-200" Maximum="200"
+                          SmallChange="1"
+                          Value="{Binding TxIqOffset}" IsEnabled="{Binding TxIqTxOn}"
+                          ToolTip.Tip="Adjust for the weakest transmit image (while TX is on)."/>
+                  <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" Margin="12,0,0,0" MinWidth="56" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TxIqOffset}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
+                               FontSize="11" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+
+                <!-- PHASE (WPF 10.30.0 port): TX I/Q phase, steps of 0.05 deg -->
+                <Grid ColumnDefinitions="70,*,Auto">
+                  <TextBlock Text="PHASE" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-100" Maximum="100"
+                          SmallChange="1" LargeChange="5"
+                          IsSnapToTickEnabled="True" TickFrequency="1"
+                          Value="{Binding TxIqPhase}" IsEnabled="{Binding TxIqTxOn}"
+                          ToolTip.Tip="TX I/Q phase, 0.05 degree steps (±5°). Set OFFSET first, then step PHASE one click at a time for the weakest image; recheck OFFSET."/>
+                  <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" Margin="12,0,0,0" MinWidth="56" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TxIqPhaseText}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
+                               FontSize="11" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Button Content="{Binding TxIqTxButtonText}" Classes="mscc-bar" Width="110" Height="28"
+                          Command="{Binding ToggleTxIqTxCommand}"
+                          Classes.mscc-tx-on="{Binding TxIqTxOn}"
+                          ToolTip.Tip="Start/stop the test carrier. Use SAVE to keep the value."/>
+                  <Button Content="SAVE" Classes="mscc-bar mscc-nobar" Width="110" Height="28"
+                          Command="{Binding ApplyTxIqCommand}"
+                          ToolTip.Tip="Save this balance value for this band (stored in the radio)."/>
+                  <Button Content="RESET ALL" Classes="mscc-bar mscc-nobar" Width="110" Height="28"
+                          Command="{Binding ResetAllTxIqCommand}"
+                          ToolTip.Tip="Return all bands to factory values (asks first)."/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding TxIqResetAllPrompt}">
+                  <TextBlock Text="Factory-reset ALL I/Q bands?" Foreground="{DynamicResource UiFaceWarnTextBrush}" FontSize="11" VerticalAlignment="Center"/>
+                  <Button Content="Confirm" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding ConfirmResetAllTxIqCommand}"/>
+                  <Button Content="Cancel" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding CancelResetAllTxIqCommand}"/>
+                </StackPanel>
+
+                <TextBlock Text="{Binding TxIqStatus}" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="12" TextWrapping="Wrap"/>
+
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </TabItem>
+
+        <!-- FREQ CAL: controls top, spectrum below (no waterfall) -->
+        <TabItem x:Name="FreqCalTab" Header="FREQ CAL" ToolTip.Tip="Frequency calibration — WWV/standard carriers work best">
+          <Border Classes="mscc-tab-well" Padding="8">
+            <Grid RowDefinitions="Auto,*">
+              <StackPanel Grid.Row="0" Spacing="6" Margin="0,0,0,6">
+                <TextBlock Text="FREQUENCY CALIBRATION" Classes="mscc-face-heading" FontSize="14"/>
+                <TextBlock Text="The radio must be in CW mode during FREQ CAL. This tab switches to CW; if the mode shows anything else, press CW before AUTO or CHECK."
+                           FontSize="12" Foreground="{DynamicResource UiFaceWarnTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="Tune VFO to the carrier (e.g. WWV). This tab switches to CW, 200 Hz filter and 600 Hz pitch; leaving it restores your mode."
+                           FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button Content="{Binding FreqCalLooseButtonText}" Classes="mscc-bar" Width="80" Height="28"
+                          Command="{Binding ToggleFreqCalLooseCommand}"
+                          Classes.mscc-selected="{Binding FreqCalLoose}"
+                          IsEnabled="{Binding FreqCalActionsEnabled}"
+                          ToolTip.Tip="LOOSE: easier to lock on a weak carrier. TIGHT: stricter."/>
+                  <Button Content="AUTO" Classes="mscc-bar mscc-nobar" Width="70" Height="28"
+                          Command="{Binding FreqCalAutoCommand}"
+                          IsEnabled="{Binding FreqCalAutoCheckEnabled}"
+                          ToolTip.Tip="Automatic calibration. Choose COARSE (±250 Hz) or FINE (±50 Hz)."/>
+                  <Button Content="{Binding FreqCalManualButtonText}" Classes="mscc-bar" Width="90" Height="28"
+                          Command="{Binding ToggleFreqCalManualCommand}"
+                          Classes.mscc-selected="{Binding FreqCalManualMode}"
+                          IsEnabled="{Binding FreqCalManualButtonEnabled}"
+                          ToolTip.Tip="Adjust the calibration by hand, one step at a time."/>
+                  <Button Content="CHECK" Classes="mscc-bar mscc-nobar" Width="70" Height="28"
+                          Command="{Binding FreqCalCheckCommand}"
+                          IsEnabled="{Binding FreqCalAutoCheckEnabled}"
+                          ToolTip.Tip="Measure the error without changing the calibration."/>
+                  <Button Content="RESET" Classes="mscc-bar mscc-nobar" Width="70" Height="28"
+                          Command="{Binding FreqCalResetCommand}"
+                          IsEnabled="{Binding FreqCalActionsEnabled}"
+                          ToolTip.Tip="Return to the factory calibration (asks first)."/>
+                  <Button Content="STOP" Classes="mscc-bar mscc-nobar" Width="70" Height="28"
+                          Command="{Binding FreqCalStopCommand}"
+                          IsEnabled="{Binding FreqCalInProgress}"
+                          ToolTip.Tip="Stop the AUTO or CHECK run. The calibration is not changed."/>
+                </StackPanel>
+                <TextBlock Text="Calibration running — don't change tabs or settings until it finishes."
+                           Foreground="{DynamicResource UiFaceWarnTextBrush}" FontSize="11" TextWrapping="Wrap"
+                           IsVisible="{Binding FreqCalInProgress}"/>
+
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="MANUAL steps:" Foreground="{DynamicResource UiFaceTextBrush}" FontSize="12" VerticalAlignment="Center" Width="90"
+                             ToolTip.Tip="Steps taken in MANUAL calibration (not the stored PPM). Use − / + one step at a time."/>
+                  <Button Content="−" Classes="mscc-bar mscc-nobar" Width="32" Height="26"
+                          Command="{Binding FreqCalPpmMinusCommand}"
+                          IsEnabled="{Binding FreqCalPpmEnabled}"
+                          ToolTip.Tip="Decrease PPM by 1 (rate-limited to protect radio)"/>
+                  <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1" Padding="3,1" MinWidth="40" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FreqCalManualPpm}" Foreground="{DynamicResource UiInputTextBrush}" FontWeight="Bold"
+                               FontSize="11" HorizontalAlignment="Center"/>
+                  </Border>
+                  <Button Content="+" Classes="mscc-bar mscc-nobar" Width="32" Height="26"
+                          Command="{Binding FreqCalPpmPlusCommand}"
+                          IsEnabled="{Binding FreqCalPpmEnabled}"
+                          ToolTip.Tip="Increase PPM by 1 (rate-limited to protect radio)"/>
+                  <TextBlock Text="ST:" Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  <TextBlock Text="{Binding FreqCalStatus}" Foreground="{Binding FreqCalStatusBrush}" FontSize="12"
+                             VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="220"/>
+                  <ProgressBar Width="100" Height="16" Minimum="0" Maximum="100"
+                               Value="{Binding FreqCalProgress}" Margin="8,0,0,0"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- AUTO: coarse / fine -->
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding FreqCalAutoModePrompt}">
+                  <TextBlock Text="AUTO:" Foreground="{DynamicResource UiFaceWarnTextBrush}" VerticalAlignment="Center" FontSize="11"/>
+                  <Button Content="Coarse ±250 Hz" Classes="mscc-bar mscc-nobar" Height="24" Padding="8,2"
+                          Command="{Binding FreqCalAutoCoarseCommand}"/>
+                  <Button Content="Fine ±50 Hz" Classes="mscc-bar mscc-nobar" Height="24" Padding="8,2"
+                          Command="{Binding FreqCalAutoFineCommand}"/>
+                  <Button Content="Cancel" Classes="mscc-bar mscc-nobar" Height="24" Padding="8,2"
+                          Command="{Binding FreqCalAutoCancelCommand}"/>
+                </StackPanel>
+
+                <!-- MANUAL exit accept -->
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding FreqCalManualAcceptPrompt}">
+                  <TextBlock Text="Accept manual calibration?" Foreground="{DynamicResource UiFaceWarnTextBrush}" VerticalAlignment="Center" FontSize="11"/>
+                  <Button Content="Accept" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding AcceptFreqCalManualCommand}"/>
+                  <Button Content="Reject" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding RejectFreqCalManualCommand}"/>
+                </StackPanel>
+
+                <!-- RESET confirm -->
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding FreqCalResetPrompt}">
+                  <TextBlock Text="Reset frequency calibration?" Foreground="{DynamicResource UiFaceWarnTextBrush}" VerticalAlignment="Center" FontSize="11"/>
+                  <Button Content="Confirm" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding ConfirmFreqCalResetCommand}"/>
+                  <Button Content="Cancel" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                          Command="{Binding CancelFreqCalResetCommand}"/>
+                </StackPanel>
+              </StackPanel>
+
+              <Border Grid.Row="1" Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+                <Grid>
+                  <Border Background="#FF0A0A12" CornerRadius="2"/>
+                  <ctrl:SpectrumDisplayControl SpectrumUpdate="{Binding CurrentSpectrum}"
+                                               ZoomFactor="{Binding SpectrumZoom}"
+                                               IsInteractive="False"
+                                               ShowWaterfall="False"
+                                               MinHeight="240"/>
+                  <Border BorderThickness="2,2,0,0" BorderBrush="{DynamicResource UiVfoBevelDarkBrush}"
+                          CornerRadius="2" IsHitTestVisible="False"/>
+                  <Border BorderThickness="0,0,2,2" BorderBrush="{DynamicResource UiVfoBevelLightBrush}"
+                          CornerRadius="2" IsHitTestVisible="False"/>
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+        </TabItem>
+
+        <TabItem Header="SETTINGS">
+          <Border Classes="mscc-tab-well">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="16" Spacing="10" MaxWidth="620">
+                <TextBlock Text="Settings" Classes="mscc-face-heading" FontSize="18"/>
+                <TextBlock Text="Connection is on the left SERVER panel. COM / operator audio are set by MSCC Init on this PC (not this UI)."
+                           Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="Sticky client file:"
+                           Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <TextBlock Text="{Binding SettingsFilePath}" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+
+                <!-- Skins. Persisted chrome keys stay in the settings file; the pickers are not on this tab.
+                     Linux host table below reads mscc-init. Windows will be user-selectable devices later. -->
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="SKINS" Classes="mscc-face-heading" FontSize="13"/>
+                    <TextBlock Text="Pick a skin, or make your own with Create Skin."
+                               FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4" RowDefinitions="Auto,Auto">
+                      <Button Grid.Column="0" Content="Steel" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              Command="{Binding SelectSkinCommand}" CommandParameter="Steel"
+                              Classes.mscc-selected="{Binding IsSteelSelected}"
+                              ToolTip.Tip="Steel faceplate (low CPU)."/>
+                      <TextBlock Grid.Column="0" Grid.Row="1" Text="Low CPU" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                      <Button Grid.Column="1" Content="Classic" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              Command="{Binding SelectSkinCommand}" CommandParameter="Classic"
+                              Classes.mscc-selected="{Binding IsClassicSelected}"
+                              ToolTip.Tip="Classic faceplate (low CPU)."/>
+                      <TextBlock Grid.Column="1" Grid.Row="1" Text="Low CPU" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                      <Button Grid.Column="2" Content="Dark" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              Command="{Binding SelectSkinCommand}" CommandParameter="Dark"
+                              Classes.mscc-selected="{Binding IsDarkSelected}"
+                              ToolTip.Tip="Dark faceplate (low CPU)."/>
+                      <TextBlock Grid.Column="2" Grid.Row="1" Text="Low CPU" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                      <Button Grid.Column="3" Content="Olive" Classes="mscc-bar" Height="26"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                              Command="{Binding SelectSkinCommand}" CommandParameter="Olive"
+                              Classes.mscc-selected="{Binding IsOliveSelected}"
+                              ToolTip.Tip="Olive faceplate (low CPU)."/>
+                      <TextBlock Grid.Column="3" Grid.Row="1" Text="Low CPU" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding CustomSkins}"
+                                  IsVisible="{Binding HasCustomSkins}"
+                                  Margin="0,4,0,0">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel ItemWidth="150"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SkinChoice">
+                          <StackPanel Margin="0,0,4,4">
+                            <Button Classes="mscc-bar" Height="26"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Click="CustomSkin_OnClick"
+                                    Tag="{Binding Name}"
+                                    Classes.mscc-selected="{Binding IsSelected}"
+                                    ToolTip.Tip="{Binding Name}">
+                              <TextBlock Text="{Binding Name}"
+                                         TextTrimming="CharacterEllipsis"
+                                         HorizontalAlignment="Center"
+                                         MaxWidth="130"/>
+                            </Button>
+                            <TextBlock Text="{Binding Tag}" FontSize="9"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                       HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel>
+                      <Button Content="Create Skin…" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="CreateSkinButton_OnClick"
+                              ToolTip.Tip="Open the skin editor."/>
+                      <Button Content="Save to Skin" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="SaveSkinSpectrumButton_OnClick"
+                              ToolTip.Tip="Saves the current spectrum BACKGROUND (and custom RGB), FILL, LINE, and waterfall palette into the selected skin."/>
+                      <Button Content="Export…" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="ExportSkinButton_OnClick"
+                              ToolTip.Tip="Export the selected skin to a .skin file."/>
+                      <Button Content="Import…" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="ImportSkinButton_OnClick"
+                              ToolTip.Tip="Import a .skin file."/>
+                      <Button Content="Delete" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0" Margin="0,0,8,0"
+                              Click="DeleteSkinButton_OnClick"
+                              IsEnabled="{Binding IsCustomSkinSelected}"
+                              ToolTip.Tip="{Binding DeleteSkinToolTip}"
+                              ToolTip.ShowOnDisabled="True"/>
+                      <Button Content="Restore defaults" Classes="mscc-bar mscc-nobar" Height="26" Padding="10,0"
+                              Command="{Binding RestoreSkinDefaultsCommand}"
+                              ToolTip.Tip="Select Steel. BACKGROUND BLACK, PANEL AUTO, BUTTON YELLOW, ACCENT AUTO."/>
+                    </WrapPanel>
+                    <StackPanel Orientation="Horizontal"
+                                ToolTip.Tip="Brightness of the backlit VFO and meter faces. 100 % = full; lower dims the face, the digits and scales stay dark.">
+                      <TextBlock Text="BACKLIGHT" FontSize="9"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                                 Width="70" VerticalAlignment="Center"/>
+                      <Slider Classes="mscc-physical" Width="160"
+                              Minimum="20" Maximum="100"
+                              SmallChange="5" LargeChange="10"
+                              IsSnapToTickEnabled="True" TickFrequency="5"
+                              Value="{Binding BacklightPercent}"/>
+                      <Border Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                              Padding="3,1" MinWidth="40" Margin="5,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BacklightPercent, StringFormat={}{0}%}"
+                                   FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource UiInputTextBrush}"
+                                   HorizontalAlignment="Center"/>
+                      </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Linux only. The Windows card follows. Do not add a device picker here. -->
+                <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0"
+                        IsVisible="{Binding ShowMsccInitCard}">
+                  <Border.Resources>
+                    <vm:HostDeviceTextConverter x:Key="HostDash"/>
+                    <vm:HostDeviceLiveConverter x:Key="HostLive"/>
+                  </Border.Resources>
+                  <Border.Styles>
+                    <Style Selector="TextBlock.host-dev">
+                      <Setter Property="Foreground" Value="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <Setter Property="FontSize" Value="11"/>
+                      <Setter Property="TextWrapping" Value="Wrap"/>
+                      <Setter Property="VerticalAlignment" Value="Center"/>
+                    </Style>
+                    <Style Selector="TextBlock.host-dev.live">
+                      <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+                    </Style>
+                  </Border.Styles>
+                  <StackPanel Spacing="6">
+                    <DockPanel>
+                      <Button Content="Refresh" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                              Command="{Binding RefreshHostAudioCommand}" DockPanel.Dock="Right"/>
+                      <TextBlock Text="Radio host (mscc-init)" Classes="mscc-face-heading" FontSize="13"
+                                 VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Text="From MSCC Init on this PC. Change it there, then Refresh."
+                               FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="8"
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
+                      <TextBlock Text="Description" FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Column="1" Text="ms-sdr (client)" FontSize="10"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Column="2" Text="Digital app" FontSize="10"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+
+                      <TextBlock Grid.Row="1" Text="CAT" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostCatRadio, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostCatRadio, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostCatApp, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostCatApp, Converter={StaticResource HostLive}}"/>
+
+                      <TextBlock Grid.Row="2" Text="Phones Speaker" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostOperatorSpeaker, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostOperatorSpeaker, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="2" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
+
+                      <TextBlock Grid.Row="3" Text="Phones Mic" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostOperatorMic, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostOperatorMic, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="3" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
+
+                      <TextBlock Grid.Row="4" Text="Digital Out" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostDigitalSpeaker, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostDigitalSpeaker, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="4" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
+
+                      <TextBlock Grid.Row="5" Text="Digital In" FontSize="11" Margin="0,4,0,0"
+                                 Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                      <TextBlock Grid.Row="5" Grid.Column="1" Margin="0,4,0,0" Classes="host-dev"
+                                 Text="{Binding HostDigitalMic, Converter={StaticResource HostDash}}"
+                                 Classes.live="{Binding HostDigitalMic, Converter={StaticResource HostLive}}"/>
+                      <TextBlock Grid.Row="5" Grid.Column="2" Text="—" Margin="0,4,0,0" Classes="host-dev"/>
+                    </Grid>
+                    <TextBlock Text="WSJT-X: Rig=Kenwood TS-2000, serial port = the Digital app CAT value. Audio Out / In are the Digital ends you set in MSCC Init."
+                               FontSize="10" Foreground="{DynamicResource UiFaceWarnTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock Text="{Binding HostAudioIniDir}" FontSize="9" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+
+                <!-- Windows only. Linux keeps the mscc-init card above. -->
+                <ContentControl Content="{Binding WindowsHost}"
+                                IsVisible="{Binding WindowsHost, Converter={x:Static conv:ObjectConverters.IsNotNull}}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Padding="0">
+                  <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:WindowsHostSettingsViewModel">
+                      <Border Background="Transparent" BorderThickness="0" CornerRadius="4" Padding="10" Margin="0,8,0,0">
+                        <!-- Colors are the global input styles. Layout only here. -->
+                        <Border.Styles>
+                          <Style Selector="ComboBox">
+                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                            <Setter Property="MaxWidth" Value="360"/>
+                            <Setter Property="Height" Value="24"/>
+                            <Setter Property="FontSize" Value="11"/>
+                            <Setter Property="Padding" Value="6,0"/>
+                          </Style>
+                          <Style Selector="ComboBoxItem">
+                            <Setter Property="FontSize" Value="11"/>
+                          </Style>
+                        </Border.Styles>
+                        <StackPanel Spacing="6">
+                          <DockPanel>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Spacing="4">
+                              <Button Content="Refresh" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                                      Command="{Binding RefreshCommand}"/>
+                              <Button Content="Apply" Classes="mscc-bar mscc-nobar" Width="72" Height="24"
+                                      Command="{Binding ApplyCommand}"/>
+                            </StackPanel>
+                            <TextBlock Text="AUDIO AND CAT (WINDOWS)" Classes="mscc-face-heading" FontSize="13"
+                                       VerticalAlignment="Center"/>
+                          </DockPanel>
+                          <TextBlock Text="Writes the files the servers read in %LocalAppData%\MSCC-AV\server. Disconnect, then Connect to apply."
+                                     FontSize="10" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                          <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                                ColumnSpacing="8" RowSpacing="4" Margin="0,4,0,0">
+                            <TextBlock Text="Phones Out" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding PhonesOutDevices}"
+                                      SelectedItem="{Binding SelectedPhonesOut}"/>
+
+                            <TextBlock Grid.Row="1" Text="Phones Mic" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding PhonesMicDevices}"
+                                      SelectedItem="{Binding SelectedPhonesMic}"/>
+
+                            <TextBlock Grid.Row="2" Text="Digital Out" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding DigitalOutDevices}"
+                                      SelectedItem="{Binding SelectedDigitalOut}"/>
+
+                            <TextBlock Grid.Row="3" Text="Digital In" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding DigitalInDevices}"
+                                      SelectedItem="{Binding SelectedDigitalIn}"/>
+
+                            <TextBlock Grid.Row="4" Text="COM port" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding ComPorts}"
+                                      SelectedItem="{Binding SelectedComPort}"/>
+
+                            <TextBlock Grid.Row="5" Text="Baud" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                            <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding BaudRates}"
+                                      SelectedIndex="{Binding BaudIndex}"/>
+                          </Grid>
+                          <CheckBox Content="PTT via serial pin (PIN=1)"
+                                    IsChecked="{Binding PttViaPin, Mode=TwoWay}"
+                                    FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                          <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                     Foreground="{DynamicResource UiFaceTextBrush}" TextWrapping="Wrap"/>
+                          <TextBlock Text="{Binding SetupLine}" FontSize="10"
+                                     Foreground="{DynamicResource UiFaceWarnTextBrush}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ShowSetupLine}"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ContentControl.ContentTemplate>
+                </ContentControl>
+
+                <!-- SWR meter: no client setting. The server relays the meter (cmd-131). -->
+                <StackPanel Margin="0,12,0,0" Spacing="4">
+                  <TextBlock Text="SWR METER" Classes="mscc-face-heading" FontSize="13"/>
+                  <TextBlock Text="No setting here. Set the meter's UDP target to your network's broadcast address (for example 192.168.1.255) or to the PC that runs the servers, port 6999. The server passes the readings on to this client."
+                             Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <TextBlock Text="TEMPS / STATUS" Classes="mscc-face-heading" Margin="0,12,0,0"/>
+                <TextBlock Text="{Binding ProficioTempText, StringFormat=Proficio: {0}}" FontSize="12" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                <TextBlock Text="{Binding PaTempText, StringFormat=PA temp: {0}}" FontSize="12" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                <TextBlock Text="{Binding HeatSinkText}" FontSize="12" IsVisible="{Binding HeatSinkSeen}"
+                           Foreground="{DynamicResource UiFaceMutedTextBrush}" Classes.mscc-fault="{Binding HeatSinkFault}"
+                           ToolTip.Tip="Heat sink temperature from the radio's thermistor (STM32 radio). OPEN / SHORTED = thermistor fault."/>
+                <TextBlock Text="{Binding PaCurrentText, StringFormat=PA current: {0}}" FontSize="12" Foreground="{DynamicResource UiFaceMutedTextBrush}"/>
+                <TextBlock Text="{Binding PacketStatsText}" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+
+                <TextBlock Text="CONNECTION" Classes="mscc-face-heading" Margin="0,12,0,0"/>
+                <TextBlock Text="{Binding LogFilePath, StringFormat=Log: {0}}" FontSize="11" Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="Local RX port (pan):" Classes="mscc-label"/>
+                <TextBox Text="{Binding LocalPortText}" Classes="mscc-hostport" Width="56"
+                         HorizontalAlignment="Left" IsEnabled="{Binding !IsConnected}"
+                         ToolTip.Tip="Local UDP listen port for spectrum (default 8889)"/>
+                <TextBlock Text="Tune: hover VFO A and use mouse wheel. Step: STEP in the VFO row, or double-click VFO A."
+                           Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0"/>
+                <TextBlock Text="Spectrum pane background is under S/W (palette window)."
+                           Foreground="{DynamicResource UiFaceMutedTextBrush}" TextWrapping="Wrap" FontSize="11"/>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </TabItem>
+      </TabControl>
+    </Grid>
+
+    <!-- ===================== RIGHT RAIL =====================
+         Order: OPERATE (wide 2×3) → Power / COMP / AGC → MODE (wide) → RX helpers → CW → LOG popup -->
+    <Border Grid.Column="2" Classes="mscc-panel">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="0">
+
+          <TextBlock Classes="mscc-section" Text="OPERATE"/>
+          <!-- 2×3: PTT | TUN / AGC | AMP / CMP | S/W  (AGC = SLO/MED/FST, was mislabeled ATT) -->
+          <UniformGrid Columns="2" Rows="3">
+            <Button Content="PTT" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Command="{Binding TogglePttCommand}"
+                    Classes="mscc-bar"
+                    Classes.mscc-tx-on="{Binding PttLit}"
+                    ToolTip.Tip="Transmit (PTT) for voice modes (USB/LSB/AM...). In CW, Proficio keys PA from the keyer/paddle line; host PTT does not drive CW RF. Red = transmitting: host PTT, or WSJT-X / CAT keyed the radio (then the button is locked until RX)."/>
+            <Button Content="TUN" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Command="{Binding ToggleTuneCommand}"
+                    Classes="mscc-bar"
+                    Classes.mscc-tx-on="{Binding TuneMode}"
+                    ToolTip.Tip="Antenna tune: TUNE mode + carrier (Tune Power). Red when on."/>
+            <Button Content="{Binding AgcButtonText}" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Command="{Binding CycleAgcCommand}"
+                    Classes="mscc-bar mscc-nobar"
+                    ToolTip.Tip="AGC speed: cycle SLOW → MED → FAST"/>
+            <Button Content="AMP" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Command="{Binding ToggleAmpCommand}"
+                    Classes="mscc-bar"
+                    Classes.mscc-tx-on="{Binding AmpOn}"
+                    ToolTip.Tip="AMP on: use the AMP CAL power table to drive an external amplifier (Multus amps need ~75% drive; full 5 W overdrives them). AMP off: normal QRP, up to 5 W."/>
+            <Button Content="CMP" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Command="{Binding ToggleCompressionCommand}"
+                    Classes="mscc-bar"
+                    Classes.mscc-selected="{Binding CompressionOn}"
+                    ToolTip.Tip="Speech compression on/off. Level = COMP slider."/>
+            <Button x:Name="SwButton" Content="S/W" Classes="mscc-bar" Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Click="SwButton_OnClick"
+                    ToolTip.Tip="Spectrum / waterfall controls"/>
+          </UniformGrid>
+
+          <!-- Power mirror + COMP + AGC (under operate, before modes) -->
+          <TextBlock Classes="mscc-section" Text="POWER"/>
+          <Grid ColumnDefinitions="40,*,32" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="{Binding RfPowerBankLabel}"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100" Value="{Binding RfPower}"
+                    SmallChange="1"
+                    IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Drive power for what you're doing: TUN→Tune, CW→CW, AM→AM carrier, FM→FM, LSB/USB/DIG-U→SSB (any audio). Same values as the RX/TX tab."/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding RfPower}"/>
+          </Grid>
+          <Grid ColumnDefinitions="40,*,32" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="COMP"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="24" Value="{Binding Compression}"
+                    SmallChange="1"
+                    IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Speech compression amount (0–24 dB). Phones path only."/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding Compression}"/>
+          </Grid>
+          <Grid ColumnDefinitions="34,*,50" Height="28" Margin="0,0,0,2">
+            <TextBlock Classes="mscc-label" Text="AGC"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="2000" Value="{Binding AgcFastRelease}"
+                    SmallChange="10"
+                    IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="AGC Fast Release (ms). Button above cycles SLO/MED/FST."/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding AgcFastRelease, StringFormat={}{0}ms}" FontSize="9"/>
+          </Grid>
+
+          <TextBlock Classes="mscc-section" Text="MODE"/>
+          <UniformGrid Columns="3" Rows="2">
+            <Button Content="LSB" Classes="mscc-bar" Command="{Binding SetModeCommand}" CommandParameter="LSB"
+                    Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Classes.mscc-selected="{Binding ModeIsLsb}"/>
+            <Button Content="USB" Classes="mscc-bar" Command="{Binding SetModeCommand}" CommandParameter="USB"
+                    Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Classes.mscc-selected="{Binding ModeIsUsb}"/>
+            <Button Content="DIG-U" Classes="mscc-bar" Command="{Binding SetModeCommand}" CommandParameter="DIG-U"
+                    Margin="2" MinHeight="28" HorizontalAlignment="Stretch" FontSize="9"
+                    Classes.mscc-selected="{Binding ModeIsDigU}"
+                    ToolTip.Tip="DIG-U: upper sideband for digital modes. Hi filter goes down to 1.4k / 1.0k; switches audio to Digital."/>
+            <Button Content="CW" Classes="mscc-bar" Command="{Binding SetModeCommand}" CommandParameter="CW"
+                    Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Classes.mscc-selected="{Binding ModeIsCw}"/>
+            <Button Content="AM" Classes="mscc-bar" Command="{Binding SetModeCommand}" CommandParameter="AM"
+                    Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    Classes.mscc-selected="{Binding ModeIsAm}"/>
+            <Button Content="FM" Classes="mscc-bar" Command="{Binding SetModeCommand}" CommandParameter="FM"
+                    Margin="2" MinHeight="28" HorizontalAlignment="Stretch"
+                    IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                    Classes.mscc-selected="{Binding ModeIsFm}"
+                    ToolTip.Tip="FM coming in a later release"/>
+          </UniformGrid>
+          <CheckBox Content="Simplex (no offset)"
+                    IsChecked="{Binding FmSimplex}"
+                    IsEnabled="{Binding FmSimplexEnabled}"
+                    Foreground="{DynamicResource UiFaceMutedTextBrush}" FontSize="10" Margin="2,2,2,4"
+                    ToolTip.Tip="Checked: TX=RX on VFO-A. Unchecked: TX on VFO-B (A−100 kHz) via split."/>
+
+          <!-- Equal-width cells so MON is not clipped on narrow right rail -->
+          <UniformGrid Columns="4" Margin="0,0,0,1">
+            <Button Content="NB" Classes="mscc-bar" Command="{Binding ToggleNbCommand}"
+                    Margin="1" MinHeight="26" HorizontalAlignment="Stretch" FontSize="10" Padding="2,1"
+                    Classes.mscc-selected="{Binding NbOn}"
+                    ToolTip.Tip="Noise blanker on/off"/>
+            <Button Content="NR" Classes="mscc-bar" Command="{Binding ToggleNrCommand}"
+                    Margin="1" MinHeight="26" HorizontalAlignment="Stretch" FontSize="10" Padding="2,1"
+                    Classes.mscc-selected="{Binding NrOn}"
+                    ToolTip.Tip="Noise reduction on/off"/>
+            <Button Content="AN" Classes="mscc-bar" Command="{Binding ToggleAnCommand}"
+                    Margin="1" MinHeight="26" HorizontalAlignment="Stretch" FontSize="10" Padding="2,1"
+                    Classes.mscc-selected="{Binding AnOn}"
+                    ToolTip.Tip="Auto notch on/off"/>
+            <Button Content="MON" Classes="mscc-bar" Command="{Binding ToggleMonitorCommand}"
+                    Margin="1" MinHeight="26" HorizontalAlignment="Stretch" FontSize="10" Padding="2,1"
+                    Classes.mscc-selected="{Binding MonitorOn}"
+                    ToolTip.Tip="Monitor: hear your own transmit audio."/>
+          </UniformGrid>
+          <Grid ColumnDefinitions="32,*,30" Height="28" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Pls"/>
+            <Slider Grid.Column="1" Classes="mscc-physical" Minimum="50" Maximum="510" Value="{Binding NbPulse}"
+                    SmallChange="1"
+                    IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Noise blanker pulse width (µs)"/>
+            <TextBlock Grid.Column="2" Classes="mscc-slider-value" Text="{Binding NbPulse}"/>
+          </Grid>
+          <Grid ColumnDefinitions="32,*,*,*" Height="20" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="Thr" ToolTip.Tip="Noise blanker threshold: Low 8x / Med 6x / High 5x the band level"/>
+            <Button Grid.Column="1" Content="LOW" Classes="mscc-bar" Command="{Binding NbLowCommand}"
+                    Margin="1" MinHeight="18" HorizontalAlignment="Stretch" FontSize="8" Padding="1,0"
+                    Classes.mscc-selected="{Binding NbLowSelected}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Low: blanks only big pulses (8x the band level)"/>
+            <Button Grid.Column="2" Content="MED" Classes="mscc-bar" Command="{Binding NbMedCommand}"
+                    Margin="1" MinHeight="18" HorizontalAlignment="Stretch" FontSize="8" Padding="1,0"
+                    Classes.mscc-selected="{Binding NbMedSelected}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Medium: 6x the band level (a good start)"/>
+            <Button Grid.Column="3" Content="HIGH" Classes="mscc-bar" Command="{Binding NbHighCommand}"
+                    Margin="1" MinHeight="18" HorizontalAlignment="Stretch" FontSize="8" Padding="1,0"
+                    Classes.mscc-selected="{Binding NbHighSelected}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="High: blanks smaller pulses too (5x the band level)"/>
+          </Grid>
+          <Grid ColumnDefinitions="32,*,*,*" Height="20" Margin="0,0,0,1">
+            <TextBlock Classes="mscc-label" Text="NR" ToolTip.Tip="Noise reduction level (NR button = on/off)"/>
+            <Button Grid.Column="1" Content="LOW" Classes="mscc-bar" Command="{Binding NrLowCommand}"
+                    Margin="1" MinHeight="18" HorizontalAlignment="Stretch" FontSize="8" Padding="1,0"
+                    Classes.mscc-selected="{Binding NrLowSelected}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Low noise reduction (15)"/>
+            <Button Grid.Column="2" Content="MED" Classes="mscc-bar" Command="{Binding NrMedCommand}"
+                    Margin="1" MinHeight="18" HorizontalAlignment="Stretch" FontSize="8" Padding="1,0"
+                    Classes.mscc-selected="{Binding NrMedSelected}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="Medium noise reduction (50)"/>
+            <Button Grid.Column="3" Content="HIGH" Classes="mscc-bar" Command="{Binding NrHighCommand}"
+                    Margin="1" MinHeight="18" HorizontalAlignment="Stretch" FontSize="8" Padding="1,0"
+                    Classes.mscc-selected="{Binding NrHighSelected}" IsEnabled="{Binding IsConnected}"
+                    ToolTip.Tip="High noise reduction (85, more warble)"/>
+          </Grid>
+
+          <TextBlock Classes="mscc-section" Text="CW"/>
+          <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,0,2">
+            <Button Content="−" Classes="mscc-bar mscc-nobar" Width="28"
+                    Command="{Binding DecCwSpeedCommand}"
+                    ToolTip.Tip="CW speed −1 WPM"/>
+            <TextBlock Text="{Binding CwSpeed}" Foreground="{DynamicResource UiFaceTextBrush}" FontWeight="Bold" FontSize="12"
+                       VerticalAlignment="Center" Width="24" TextAlignment="Center"/>
+            <Button Content="+" Classes="mscc-bar mscc-nobar" Width="28"
+                    Command="{Binding IncCwSpeedCommand}"
+                    ToolTip.Tip="CW speed +1 WPM"/>
+            <Button Content="{Binding CwPitchLabel}" Classes="mscc-bar mscc-nobar" Width="56" Margin="4,0,0,0"
+                    Command="{Binding CycleCwPitchCommand}"
+                    ToolTip.Tip="Cycle CW pitch (400/600/800/1000 Hz)"/>
+          </StackPanel>
+
+          <Button x:Name="LogButton" Content="LOG" Classes="mscc-bar" HorizontalAlignment="Stretch" Margin="0,4,0,0"
+                  MinHeight="28" Click="LogButton_OnClick"
+                  ToolTip.Tip="Open debug log window"/>
+          <Button Content="Save settings" Classes="mscc-bar mscc-nobar" HorizontalAlignment="Stretch" Margin="0,4,0,0"
+                  MinHeight="28" Command="{Binding SaveSettingsCommand}"
+                  ToolTip.Tip="Park the calibration files on the host for this radio type. Needed for AMP CAL, and for radios without calibration storage. QRP CAL, TX IQ and RX IQ are stored in the radio on current firmware."/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+
+  <!-- Ron 2026-11-06: own resize grips. The Pi's Openbox gives this window no side handles,
+       so dragging these asks the window manager to resize (left, right, bottom-right corner). -->
+  <Border x:Name="ResizeGripWest" Width="5" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+          Background="Transparent" Cursor="SizeWestEast" PointerPressed="ResizeGrip_OnPointerPressed"/>
+  <Border x:Name="ResizeGripEast" Width="5" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+          Background="Transparent" Cursor="SizeWestEast" PointerPressed="ResizeGrip_OnPointerPressed"/>
+  <Border x:Name="ResizeGripSouthEast" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+          Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeGrip_OnPointerPressed"/>
+  </Panel>
+</Window>

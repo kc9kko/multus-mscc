@@ -1,0 +1,129 @@
+SWR meter / MSCC — summary for developers
+==========================================
+
+Context
+-------
+The WiFi SWR meter sends UDP JSON to port 6999. ms-sdr ingests it. The client
+has no meter settings box and shows the readings that arrive through the existing
+0x0B / 0x0C / 0x0D opcodes. The desktop helper desktop-app/swr-meter-json.pyw
+is a separate tool and is not the client path.
+
+Goal
+----
+Feed forward power, reverse power, and SWR into the existing MSCC control path so
+any GUI that talks to ms-sdr gets the same readings, without requiring the GUI to
+reach the meter on WiFi.
+
+Recommended architecture
+------------------------
+
+  SWR meter (WiFi)  --UDP JSON-->  Pi / ms-sdr  --existing opcodes-->  MSCC GUI
+                                                      (local or remote)
+
+  Component     Role
+  -----------   --------------------------------------------------------------
+  SWR meter     Publishes telemetry on the shack/radio network
+  ms-sdr (Pi)   Listens near the meter, parses data, drives existing GUI meter
+                commands
+  MSCC GUI      Displays F/R/SWR as it already does for the I2C/onboard meter path
+
+The client does not talk to the meter. ms-sdr ingests the UDP JSON, and the
+client shows the readings that arrive as 0x0B / 0x0C / 0x0D.
+
+Meter API (from the Python template)
+------------------------------------
+
+Telemetry (meter -> host)
+  Transport:  UDP
+  Listen:     0.0.0.0:6999
+  Payload:    UTF-8 JSON (one object per datagram)
+  Source IP:  Meter's address (Python app auto-learns it from the packet)
+
+JSON fields used:
+
+  Key     Meaning
+  ------  --------------------
+  v       Forward voltage
+  fwd     Forward power (W)
+  ref     Reflected power (W)
+  swr     SWR
+  fault   Fault flag (int)
+
+Example:
+  {"v":1.2,"fwd":10.5,"ref":0.3,"swr":1.15,"fault":0}
+
+Control (host -> meter)
+  Transport:  HTTP GET
+  URL:        http://{meter_ip}/reset
+  Use:        Clear fault / reset on the meter (used by the Python app)
+
+Config in the Python app:
+  ~/.swr_meter_config.json  (meter_ip, low_power_threshold, reset_delay, etc.)
+
+Existing ms-sdr / GUI opcodes
+-----------------------------
+No new spectrum-style opcodes are needed for F/R/SWR. The I2C/onboard meter path
+already sends to the GUI via Gui_send_param_extended:
+
+  Opcode                      Value   Content
+  --------------------------  ------  ------------------------------------------
+  CMD_SET_FORWARD_POWER       0x0B    Forward power (scaled integer packing as
+                                      today in meter.c Send_data())
+  CMD_SET_REVERSE_POWER       0x0C    Reverse power (same packing)
+  CMD_SET_SWR                 0x0D    SWR * 10 as uint8 (e.g. 1.5 -> 15)
+
+Also used today:
+  CMD_SET_FOWARD_POWER_VALUE  0x38    Forward power to sdrcore-trans (not GUI)
+  Gui_Add_Message(...)                Text path for SWR fault messages
+
+Implication: WiFi integration is mostly "parse JSON -> fill the same variables /
+call the same Send_data() (or equivalent) path," not inventing a new GUI protocol
+for power/SWR.
+
+What is not already a dedicated GUI opcode
+------------------------------------------
+  - v (voltage) as a numeric GUI field
+  - structured fault as a dedicated numeric opcode
+    (fault is handled more as message / side-effect today)
+
+Implementation (ms-sdr Linux — done)
+------------------------------------
+  File: ms-sdr-linux/source/swr_wifi_meter.c
+  Thread: Start_swr_wifi_meter_thread() from main Start_Threads
+  Sends: same packing as meter.c Send_data → GUI 0x0B/0x0C/0x0D + sdrcore 0x38
+  Display only — no G_swr_shutdown / TX foldback from WiFi path
+
+  mscc.ini keys (HOME/mscc.ini):
+    SWR_METER=1;                 # 0 disables thread
+    SWR_METER_PORT=6999;
+    SWR_METER_IP=x.x.x.x;        # optional source filter; omit = any / auto-learn (IP or name, 3.227+)
+    SWR_METER_IP_HF=hf-swr-meter.local;  # two meters (3.227+, e.g. Maximus): HF meter, IP or name
+    SWR_METER_IP_LF=lf-swr-meter.local;  # LF meter; below 1.8 MHz ms-sdr uses this one, else HF;
+                                 # switches by itself on a band change. Either set = SWR_METER_IP unused.
+    SWR_METER_TO_GUI=1;          # default 1, 0 = log only
+    SWR_METER_TIMEOUT=3000;      # ms offline → zero meters
+    SWR_METER_HTTP_RESET=1;      # enables Swr_wifi_request_reset() helper
+
+  Meter setup:
+  - On the meter, set the UDP target to the network broadcast address (for example 192.168.1.255) or to the host that runs the servers, port 6999.
+  - The client has no meter settings box. The server accepts any meter when no IP is set (SWR_METER_IP empty), and picks the HF or LF meter by band and radio.
+  - When building meter firmware in the Arduino IDE, pin LVGL 9.4.0 and ESP32 core 3.3.12. LVGL 9.6.0 moves dsc to the first field of lv_font_t and breaks the designated initializer in montserrat_64_swr.h. The trees already ship lv_conf.h for v9.4.0 (swr-meter/HF/HF_SWR_R4_3/lv_conf.h and swr-meter/LF/LF_SWR_R4_3/lv_conf.h).
+
+Related (separate, deferred)
+----------------------------
+A general server -> GUI warning/error path was discussed for things like
+"Proficio not connected" (opcode + msgcode + data, UDP size = length, forward
+from cores through ms-sdr). That is not required for F/R/SWR if existing meter
+opcodes are reused; it remains a later UX improvement.
+
+Artifact location
+-----------------
+  Project: swr-meter/
+  Python reference UI/API: desktop-app/swr-meter-json.pyw
+  This summary: docs/SWR-METER-MSCC-SUMMARY.txt
+
+Bottom line
+-----------
+The meter sends UDP JSON to port 6999. ms-sdr ingests it and the client shows
+the readings that arrive through the existing 0x0B / 0x0C / 0x0D opcodes. The
+client has no meter settings box.

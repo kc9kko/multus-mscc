@@ -1,0 +1,1499 @@
+[p GLOBOPT AUTOSTATIC IEEE_DBL IEEE_FLT PIC14 PIC14E ]
+[d version 1.1 ]
+[d edition pro ]
+[d chip 16F18326 ]
+[d frameptr 6 ]
+"68 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[e E6389 . `uc
+I2C1_IDLE 0
+I2C1_ADDR_TX 1
+I2C1_ADDR_RX 2
+I2C1_DATA_TX 3
+I2C1_DATA_RX 4
+]
+"524 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[e E7096 . `uc
+SQ_IDLE 0
+SQ_MARK 1
+SQ_SPACE 2
+SQ_GAP 3
+]
+"671
+[e E7144 . `uc
+PD_IDLE 0
+PD_MARK 1
+PD_SPACE 2
+PD_LETTERSPACE 3
+PD_SUSPEND 4
+PD_WAIT_RELEASE 5
+]
+"209
+[v _morse_lookup morse_lookup `(*.25DCuc  1 s 2 morse_lookup ]
+"241
+[v _Audio_interrupt_time_out Audio_interrupt_time_out `(v  1 e 1 0 ]
+"252
+[v _keyer_tick_isr keyer_tick_isr `(v  1 e 1 0 ]
+"257
+[v _CMD_dequeue CMD_dequeue `(uc  1 e 1 0 ]
+"281
+[v _CMD_queue_add CMD_queue_add `(v  1 e 1 0 ]
+"305
+[v _I2C_SlaveAddressCallbackHandler I2C_SlaveAddressCallbackHandler `(v  1 e 1 0 ]
+"322
+[v _I2C_SlaveReceiveCallbackHandler I2C_SlaveReceiveCallbackHandler `(v  1 e 1 0 ]
+"342
+[v _I2C_SlaveTransmitCallbackHandler I2C_SlaveTransmitCallbackHandler `(v  1 e 1 0 ]
+"346
+[v _I2C_SlaveCollisionCallbackHandler I2C_SlaveCollisionCallbackHandler `(v  1 e 1 0 ]
+"349
+[v _keyer_update keyer_update `(v  1 e 1 0 ]
+"425
+[v _paddles_closed paddles_closed `(uc  1 s 1 paddles_closed ]
+"439
+[v _buf_clear buf_clear `(v  1 s 1 buf_clear ]
+"443
+[v _buf_push buf_push `(v  1 s 1 buf_push ]
+"453
+[v _buf_pop buf_pop `(uc  1 s 1 buf_pop ]
+"492
+[v _seq_next seq_next `(uc  1 s 1 seq_next ]
+"516
+[v _seq_start_text seq_start_text `(v  1 s 1 seq_start_text ]
+"523
+[v _seq_stop seq_stop `(v  1 s 1 seq_stop ]
+"529
+[v _seq_elem_ms seq_elem_ms `(us  1 s 2 seq_elem_ms ]
+"535
+[v _seq_buf_next seq_buf_next `(v  1 s 1 seq_buf_next ]
+"566
+[v _seq_tick_buf seq_tick_buf `(v  1 s 1 seq_tick_buf ]
+"595
+[v _seq_tick seq_tick `(v  1 s 1 seq_tick ]
+"683
+[v _buffered_mode buffered_mode `(uc  1 s 1 buffered_mode ]
+"687
+[v _pd_suspend pd_suspend `(v  1 s 1 pd_suspend ]
+"698
+[v _pd_close_letter pd_close_letter `(v  1 s 1 pd_close_letter ]
+"708
+[v _pd_start_element pd_start_element `(v  1 s 1 pd_start_element ]
+"727
+[v _pd_end_of_letter pd_end_of_letter `(v  1 s 1 pd_end_of_letter ]
+"741
+[v _paddle_tick paddle_tick `(v  1 s 1 paddle_tick ]
+"924
+[v _msg_load_from_eeprom msg_load_from_eeprom `(v  1 s 1 msg_load_from_eeprom ]
+"938
+[v _msg_save_to_eeprom msg_save_to_eeprom `(v  1 s 1 msg_save_to_eeprom ]
+"954
+[v _mem_play_request mem_play_request `(v  1 s 1 mem_play_request ]
+"970
+[v _mem_tick mem_tick `(v  1 s 1 mem_tick ]
+"1011
+[v _outputs_update outputs_update `(v  1 s 1 outputs_update ]
+"1046
+[v _keyer_step keyer_step `(v  1 s 1 keyer_step ]
+"1054
+[v _take_ticks take_ticks `(uc  1 s 1 take_ticks ]
+"1065
+[v _tick_timer_init tick_timer_init `(v  1 s 1 tick_timer_init ]
+"1076
+[v _CW_Update_Config CW_Update_Config `(v  1 e 1 0 ]
+"1219
+[v _CW_Initialize CW_Initialize `(v  1 e 1 0 ]
+"1246
+[v _I2C_Initialize I2C_Initialize `(v  1 e 1 0 ]
+"1255
+[v _main main `(v  1 e 1 0 ]
+"5 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\__lldiv.c
+[v ___lldiv __lldiv `(ul  1 e 4 0 ]
+"5 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\aldiv.c
+[v ___aldiv __aldiv `(l  1 e 4 0 ]
+"5 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\awdiv.c
+[v ___awdiv __awdiv `(i  1 e 2 0 ]
+"3 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\memset.c
+[v _memset memset `(*.5v  1 e 2 0 ]
+"10 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\sprcadd.c
+[v ___fladd __fladd `(d  1 e 4 0 ]
+"15 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul16.c
+[v ___wmul __wmul `(ui  1 e 2 0 ]
+"15 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul32.c
+[v ___lmul __lmul `(ul  1 e 4 0 ]
+"4 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul8.c
+[v ___bmul __bmul `(uc  1 e 1 0 ]
+[v i1___bmul __bmul `(uc  1 e 1 0 ]
+"4 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul8_16.c
+[v __Umul8_16 _Umul8_16 `(ui  1 e 2 0 ]
+"6 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\pic\__eeprom.c
+[v ___eecpymem __eecpymem `(v  1 e 1 0 ]
+"39
+[v ___memcpyee __memcpyee `(v  1 e 1 0 ]
+"104
+[v ___eetoc __eetoc `(uc  1 e 1 0 ]
+"112
+[v ___eetoi __eetoi `(ui  1 e 2 0 ]
+"150
+[v ___ctoee __ctoee `(uc  1 e 1 0 ]
+"157
+[v ___itoee __itoee `(ui  1 e 2 0 ]
+"108 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[v _I2C1_Initialize I2C1_Initialize `(v  1 e 1 0 ]
+"116
+[v _I2C1_Open I2C1_Open `(v  1 e 1 0 ]
+"135
+[v _I2C1_Read I2C1_Read `(uc  1 e 1 0 ]
+"140
+[v _I2C1_Write I2C1_Write `(v  1 e 1 0 ]
+"165
+[v _I2C1_Isr I2C1_Isr `(v  1 s 1 I2C1_Isr ]
+"223
+[v _I2C1_SlaveSetIsrHandler I2C1_SlaveSetIsrHandler `(v  1 e 1 0 ]
+"229
+[v _I2C1_SlaveSetReadIntHandler I2C1_SlaveSetReadIntHandler `(v  1 e 1 0 ]
+"233
+[v _I2C1_SlaveRdCallBack I2C1_SlaveRdCallBack `(v  1 s 1 I2C1_SlaveRdCallBack ]
+"241
+[v _I2C1_SlaveDefRdInterruptHandler I2C1_SlaveDefRdInterruptHandler `(v  1 s 1 I2C1_SlaveDefRdInterruptHandler ]
+"246
+[v _I2C1_SlaveSetWriteIntHandler I2C1_SlaveSetWriteIntHandler `(v  1 e 1 0 ]
+"250
+[v _I2C1_SlaveWrCallBack I2C1_SlaveWrCallBack `(v  1 s 1 I2C1_SlaveWrCallBack ]
+"258
+[v _I2C1_SlaveDefWrInterruptHandler I2C1_SlaveDefWrInterruptHandler `(v  1 s 1 I2C1_SlaveDefWrInterruptHandler ]
+"263
+[v _I2C1_SlaveSetAddrIntHandler I2C1_SlaveSetAddrIntHandler `(v  1 e 1 0 ]
+"267
+[v _I2C1_SlaveAddrCallBack I2C1_SlaveAddrCallBack `(v  1 s 1 I2C1_SlaveAddrCallBack ]
+"274
+[v _I2C1_SlaveDefAddrInterruptHandler I2C1_SlaveDefAddrInterruptHandler `(v  1 s 1 I2C1_SlaveDefAddrInterruptHandler ]
+"279
+[v _I2C1_SlaveSetWrColIntHandler I2C1_SlaveSetWrColIntHandler `(v  1 e 1 0 ]
+"291
+[v _I2C1_SlaveDefWrColInterruptHandler I2C1_SlaveDefWrColInterruptHandler `(v  1 s 1 I2C1_SlaveDefWrColInterruptHandler ]
+"295
+[v _I2C1_SlaveSetBusColIntHandler I2C1_SlaveSetBusColIntHandler `(v  1 e 1 0 ]
+"307
+[v _I2C1_SlaveDefBusColInterruptHandler I2C1_SlaveDefBusColInterruptHandler `(v  1 s 1 I2C1_SlaveDefBusColInterruptHandler ]
+"310
+[v _I2C1_SlaveOpen I2C1_SlaveOpen `T(a  1 s 1 I2C1_SlaveOpen ]
+"323
+[v _I2C1_SlaveClose I2C1_SlaveClose `T(v  1 s 1 I2C1_SlaveClose ]
+"331
+[v _I2C1_SlaveSetSlaveAddr I2C1_SlaveSetSlaveAddr `T(v  1 s 1 I2C1_SlaveSetSlaveAddr ]
+"336
+[v _I2C1_SlaveSetSlaveMask I2C1_SlaveSetSlaveMask `T(v  1 s 1 I2C1_SlaveSetSlaveMask ]
+"341
+[v _I2C1_SlaveEnableIrq I2C1_SlaveEnableIrq `T(v  1 s 1 I2C1_SlaveEnableIrq ]
+"346
+[v _I2C1_SlaveIsAddr I2C1_SlaveIsAddr `T(a  1 s 1 I2C1_SlaveIsAddr ]
+"351
+[v _I2C1_SlaveIsRead I2C1_SlaveIsRead `T(a  1 s 1 I2C1_SlaveIsRead ]
+"356
+[v _I2C1_SlaveClearIrq I2C1_SlaveClearIrq `T(v  1 s 1 I2C1_SlaveClearIrq ]
+"361
+[v _I2C1_SlaveReleaseClock I2C1_SlaveReleaseClock `T(v  1 s 1 I2C1_SlaveReleaseClock ]
+"381
+[v _I2C1_SlaveIsTxBufEmpty I2C1_SlaveIsTxBufEmpty `T(a  1 s 1 I2C1_SlaveIsTxBufEmpty ]
+"386
+[v _I2C1_SlaveIsRxBufFull I2C1_SlaveIsRxBufFull `T(a  1 s 1 I2C1_SlaveIsRxBufFull ]
+"391
+[v _I2C1_SlaveSendTxData I2C1_SlaveSendTxData `T(v  1 s 1 I2C1_SlaveSendTxData ]
+"396
+[v _I2C1_SlaveGetRxData I2C1_SlaveGetRxData `T(uc  1 s 1 I2C1_SlaveGetRxData ]
+"406
+[v _I2C1_SlaveSendAck I2C1_SlaveSendAck `T(v  1 s 1 I2C1_SlaveSendAck ]
+"412
+[v _I2C1_SlaveSendNack I2C1_SlaveSendNack `T(v  1 s 1 I2C1_SlaveSendNack ]
+"54 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/interrupt_manager.c
+[v _INTERRUPT_InterruptManager INTERRUPT_InterruptManager `II(v  1 e 1 0 ]
+"50 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/mcc.c
+[v _SYSTEM_Initialize SYSTEM_Initialize `(v  1 e 1 0 ]
+"62
+[v _OSCILLATOR_Initialize OSCILLATOR_Initialize `(v  1 e 1 0 ]
+"76
+[v _WDT_Initialize WDT_Initialize `(v  1 e 1 0 ]
+"82
+[v _PMD_Initialize PMD_Initialize `(v  1 e 1 0 ]
+"58 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/memory.c
+[v _FLASH_ReadWord FLASH_ReadWord `(us  1 e 2 0 ]
+"94
+[v _FLASH_WriteBlock FLASH_WriteBlock `(c  1 e 1 0 ]
+"149
+[v _FLASH_EraseBlock FLASH_EraseBlock `(v  1 e 1 0 ]
+"180
+[v _DATAEE_WriteByte DATAEE_WriteByte `(v  1 e 1 0 ]
+"58 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/nco1.c
+[v _NCO1_Initialize NCO1_Initialize `(v  1 e 1 0 ]
+"55 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/pin_manager.c
+[v _PIN_MANAGER_Initialize PIN_MANAGER_Initialize `(v  1 e 1 0 ]
+"64 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/tmr3.c
+[v _TMR3_Initialize TMR3_Initialize `(v  1 e 1 0 ]
+"99
+[v _TMR3_StopTimer TMR3_StopTimer `(v  1 e 1 0 ]
+"120
+[v _TMR3_WriteTimer TMR3_WriteTimer `(v  1 e 1 0 ]
+[v i1_TMR3_WriteTimer TMR3_WriteTimer `(v  1 e 1 0 ]
+"142
+[v _TMR3_Reload TMR3_Reload `(v  1 e 1 0 ]
+"157
+[v _TMR3_ISR TMR3_ISR `(v  1 e 1 0 ]
+"171
+[v _TMR3_SetInterruptHandler TMR3_SetInterruptHandler `(v  1 e 1 0 ]
+"175
+[v _TMR3_DefaultInterruptHandler TMR3_DefaultInterruptHandler `(v  1 e 1 0 ]
+"130 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _cw_keyer_speed cw_keyer_speed `i  1 s 2 cw_keyer_speed ]
+"131
+[v _cw_keyer_weight cw_keyer_weight `i  1 s 2 cw_keyer_weight ]
+"132
+[v _cw_keyer_mode cw_keyer_mode `i  1 s 2 cw_keyer_mode ]
+"133
+[v _cw_keyer_spacing cw_keyer_spacing `i  1 s 2 cw_keyer_spacing ]
+"134
+[v _cw_keys_reversed cw_keys_reversed `i  1 s 2 cw_keys_reversed ]
+"135
+[v _cw_mem_text_wpm cw_mem_text_wpm `i  1 s 2 cw_mem_text_wpm ]
+"136
+[v _cw_paddle_farns cw_paddle_farns `i  1 s 2 cw_paddle_farns ]
+"139
+[v _dot_delay dot_delay `us  1 s 2 dot_delay ]
+"140
+[v _dash_delay dash_delay `us  1 s 2 dash_delay ]
+"142
+[v _pd_word_gap pd_word_gap `us  1 s 2 pd_word_gap ]
+"144
+[v _mem_letter_gap mem_letter_gap `us  1 s 2 mem_letter_gap ]
+"145
+[v _mem_word_gap mem_word_gap `us  1 s 2 mem_word_gap ]
+"147
+[v _tx_letter_gap tx_letter_gap `us  1 s 2 tx_letter_gap ]
+"148
+[v _tx_word_extra tx_word_extra `us  1 s 2 tx_word_extra ]
+"150
+[v _kcwl kcwl `i  1 s 2 kcwl ]
+"151
+[v _kcwr kcwr `i  1 s 2 kcwr ]
+"152
+[v _kdot kdot `*.4i  1 s 1 kdot ]
+"153
+[v _kdash kdash `*.4i  1 s 1 kdash ]
+"155
+[v _cw_keyer_speed__eeprom cw_keyer_speed__eeprom `VEi  1 e 2 0 ]
+"156
+[v _cw_keyer_weight__eeprom cw_keyer_weight__eeprom `VEi  1 e 2 0 ]
+"157
+[v _cw_keyer_mode__eeprom cw_keyer_mode__eeprom `VEi  1 e 2 0 ]
+"158
+[v _cw_keyer_spacing__eeprom cw_keyer_spacing__eeprom `VEi  1 e 2 0 ]
+"159
+[v _cw_keys_reversed__eeprom cw_keys_reversed__eeprom `VEi  1 e 2 0 ]
+"160
+[v _cw_loop_delay_calibration__eeprom cw_loop_delay_calibration__eeprom `VEl  1 e 4 0 ]
+"161
+[v _NCO1INCH__eeprom NCO1INCH__eeprom `VEuc  1 e 1 0 ]
+"162
+[v _NCO1INCL__eeprom NCO1INCL__eeprom `VEuc  1 e 1 0 ]
+"165
+[v _cw_msg_len__eeprom cw_msg_len__eeprom `VE[4]uc  1 e 4 0 ]
+"166
+[v _cw_msg__eeprom cw_msg__eeprom `VE[192]uc  1 e 192 0 ]
+"168
+[v _cw_mem_text_wpm__eeprom cw_mem_text_wpm__eeprom `VEi  1 e 2 0 ]
+"170
+[v _cw_msg_ram cw_msg_ram `[48]uc  1 s 48 cw_msg_ram ]
+"171
+[v _cw_msg_len cw_msg_len `uc  1 s 1 cw_msg_len ]
+"172
+[v _cw_msg_store_len cw_msg_store_len `uc  1 s 1 cw_msg_store_len ]
+"173
+[v _mem_current_slot mem_current_slot `uc  1 s 1 mem_current_slot ]
+"174
+[v _mem_select_pending mem_select_pending `uc  1 s 1 mem_select_pending ]
+"175
+[v _mem_play_pending mem_play_pending `uc  1 s 1 mem_play_pending ]
+"176
+[v _mem_wait_ms mem_wait_ms `us  1 s 2 mem_wait_ms ]
+"177
+[v _mem_play_active mem_play_active `uc  1 s 1 mem_play_active ]
+"178
+[v _mem_abort_armed mem_abort_armed `uc  1 s 1 mem_abort_armed ]
+"180
+[v _mem_repeat_pending mem_repeat_pending `uc  1 s 1 mem_repeat_pending ]
+"181
+[v _mem_repeat_s mem_repeat_s `uc  1 s 1 mem_repeat_s ]
+"182
+[v _mem_repeat_wait mem_repeat_wait `uc  1 s 1 mem_repeat_wait ]
+"183
+[v _mem_repeat_ms mem_repeat_ms `us  1 s 2 mem_repeat_ms ]
+"185
+[v _SlaveAddress SlaveAddress `VEuc  1 e 1 0 ]
+[v _SlaveR_W SlaveR_W `VEuc  1 e 1 0 ]
+[v _SlaveInit SlaveInit `VEuc  1 e 1 0 ]
+[v _msg msg `VEuc  1 e 1 0 ]
+"186
+[v _first_pass first_pass `VEuc  1 e 1 0 ]
+"187
+[v _tmpSlaveAddr tmpSlaveAddr `VEuc  1 e 1 0 ]
+"188
+[v _param1 param1 `VEuc  1 e 1 0 ]
+"189
+[v _param2 param2 `VEuc  1 e 1 0 ]
+"191
+[v _CMD_Queue CMD_Queue `VE[16][3]uc  1 e 48 0 ]
+"192
+[v _CMD_queue_front CMD_queue_front `VEs  1 e 2 0 ]
+"193
+[v _CMD_queue_rear CMD_queue_rear `VEs  1 e 2 0 ]
+"194
+[v _CMD_add_queue_busy CMD_add_queue_busy `VEuc  1 e 1 0 ]
+"195
+[v _CMD_queue_count CMD_queue_count `VEuc  1 e 1 0 ]
+"196
+[v _Queue_Overrun Queue_Overrun `VEuc  1 e 1 0 ]
+"197
+[v _Return_Queue_count Return_Queue_count `VEuc  1 e 1 0 ]
+"199
+[v _audio_time_out audio_time_out `VEuc  1 e 1 0 ]
+"200
+[v _tx_active tx_active `uc  1 s 1 tx_active ]
+"203
+[v _keyer_ticks keyer_ticks `VEuc  1 e 1 0 ]
+"433
+[v _buf_sym buf_sym `[128]uc  1 s 128 buf_sym ]
+"434
+[v _buf_head buf_head `uc  1 s 1 buf_head ]
+"435
+[v _buf_tail buf_tail `uc  1 s 1 buf_tail ]
+"436
+[v _buf_count buf_count `uc  1 s 1 buf_count ]
+"437
+[v _buf_letters buf_letters `uc  1 s 1 buf_letters ]
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+"488
+[v _player player `S942  1 s 19 player ]
+"489
+[v _announcer announcer `S942  1 s 19 announcer ]
+"671
+[v _pd_state pd_state `uc  1 s 1 pd_state ]
+"672
+[v _pd_mark pd_mark `uc  1 s 1 pd_mark ]
+"673
+[v _pd_dash pd_dash `uc  1 s 1 pd_dash ]
+"674
+[v _pd_timer pd_timer `us  1 s 2 pd_timer ]
+"675
+[v _dot_memory dot_memory `uc  1 s 1 dot_memory ]
+"676
+[v _dash_memory dash_memory `uc  1 s 1 dash_memory ]
+"677
+[v _pd_suspend_phase pd_suspend_phase `uc  1 s 1 pd_suspend_phase ]
+"679
+[v _letter_open letter_open `uc  1 s 1 letter_open ]
+"680
+[v _pd_gap pd_gap `us  1 s 2 pd_gap ]
+"681
+[v _word_pending word_pending `uc  1 s 1 word_pending ]
+"1008
+[v _out_key out_key `uc  1 s 1 out_key ]
+"1009
+[v _out_tone out_tone `uc  1 s 1 out_tone ]
+"135 C:/Users/Ron/.grok/worktrees/keyer-buffer/mcc_generated_files/i2c1_slave.h
+[v _MSSP1_InterruptHandler MSSP1_InterruptHandler `*.37(v  1 e 2 0 ]
+"136
+[v _I2C1_SlaveRdInterruptHandler I2C1_SlaveRdInterruptHandler `*.37(v  1 e 2 0 ]
+"137
+[v _I2C1_SlaveWrInterruptHandler I2C1_SlaveWrInterruptHandler `*.37(v  1 e 2 0 ]
+"138
+[v _I2C1_SlaveAddrInterruptHandler I2C1_SlaveAddrInterruptHandler `*.37(v  1 e 2 0 ]
+"139
+[v _I2C1_SlaveBusColInterruptHandler I2C1_SlaveBusColInterruptHandler `*.37(v  1 e 2 0 ]
+"140
+[v _I2C1_SlaveWrColInterruptHandler I2C1_SlaveWrColInterruptHandler `*.37(v  1 e 2 0 ]
+[s S1584 . 1 `uc 1 C 1 0 :1:0 
+`uc 1 DC 1 0 :1:1 
+`uc 1 Z 1 0 :1:2 
+`uc 1 nPD 1 0 :1:3 
+`uc 1 nTO 1 0 :1:4 
+]
+"131 C:/Users/Ron/.mchp_packs/Microchip/PIC16F1xxxx_DFP/1.19.363/xc8\pic\include\proc\pic16f18326.h
+[s S1590 . 1 `uc 1 CARRY 1 0 :1:0 
+`uc 1 . 1 0 :1:1 
+`uc 1 ZERO 1 0 :1:2 
+]
+[u S1594 . 1 `S1584 1 . 1 0 `S1590 1 . 1 0 ]
+[v _STATUSbits STATUSbits `VES1594  1 e 1 @3 ]
+[s S28 . 1 `uc 1 INTEDG 1 0 :1:0 
+`uc 1 . 1 0 :5:1 
+`uc 1 PEIE 1 0 :1:6 
+`uc 1 GIE 1 0 :1:7 
+]
+"364
+[u S33 . 1 `S28 1 . 1 0 ]
+[v _INTCONbits INTCONbits `VES33  1 e 1 @11 ]
+[s S925 . 1 `uc 1 RA0 1 0 :1:0 
+`uc 1 RA1 1 0 :1:1 
+`uc 1 RA2 1 0 :1:2 
+`uc 1 RA3 1 0 :1:3 
+`uc 1 RA4 1 0 :1:4 
+`uc 1 RA5 1 0 :1:5 
+]
+"399
+[u S932 . 1 `S925 1 . 1 0 ]
+[v _PORTAbits PORTAbits `VES932  1 e 1 @12 ]
+[s S62 . 1 `uc 1 TMR1IF 1 0 :1:0 
+`uc 1 TMR2IF 1 0 :1:1 
+`uc 1 BCL1IF 1 0 :1:2 
+`uc 1 SSP1IF 1 0 :1:3 
+`uc 1 TXIF 1 0 :1:4 
+`uc 1 RCIF 1 0 :1:5 
+`uc 1 ADIF 1 0 :1:6 
+`uc 1 TMR1GIF 1 0 :1:7 
+]
+"534
+[u S71 . 1 `S62 1 . 1 0 ]
+[v _PIR1bits PIR1bits `VES71  1 e 1 @17 ]
+[s S104 . 1 `uc 1 CLC1IF 1 0 :1:0 
+`uc 1 CLC2IF 1 0 :1:1 
+`uc 1 CLC3IF 1 0 :1:2 
+`uc 1 CLC4IF 1 0 :1:3 
+`uc 1 TMR3IF 1 0 :1:4 
+`uc 1 TMR3GIF 1 0 :1:5 
+`uc 1 CSWIF 1 0 :1:6 
+`uc 1 OSFIF 1 0 :1:7 
+]
+"658
+[u S113 . 1 `S104 1 . 1 0 ]
+[v _PIR3bits PIR3bits `VES113  1 e 1 @19 ]
+"1388
+[v _TMR2 TMR2 `VEuc  1 e 1 @29 ]
+"1408
+[v _PR2 PR2 `VEuc  1 e 1 @30 ]
+"1428
+[v _T2CON T2CON `VEuc  1 e 1 @31 ]
+[s S1007 . 1 `uc 1 T2CKPS 1 0 :2:0 
+`uc 1 TMR2ON 1 0 :1:2 
+`uc 1 T2OUTPS 1 0 :4:3 
+]
+"1449
+[s S1011 . 1 `uc 1 T2CKPS0 1 0 :1:0 
+`uc 1 T2CKPS1 1 0 :1:1 
+`uc 1 . 1 0 :1:2 
+`uc 1 T2OUTPS0 1 0 :1:3 
+`uc 1 T2OUTPS1 1 0 :1:4 
+`uc 1 T2OUTPS2 1 0 :1:5 
+`uc 1 T2OUTPS3 1 0 :1:6 
+]
+[u S1019 . 1 `S1007 1 . 1 0 `S1011 1 . 1 0 ]
+[v _T2CONbits T2CONbits `VES1019  1 e 1 @31 ]
+"1499
+[v _TRISA TRISA `VEuc  1 e 1 @140 ]
+"1544
+[v _TRISC TRISC `VEuc  1 e 1 @142 ]
+[s S41 . 1 `uc 1 TMR1IE 1 0 :1:0 
+`uc 1 TMR2IE 1 0 :1:1 
+`uc 1 BCL1IE 1 0 :1:2 
+`uc 1 SSP1IE 1 0 :1:3 
+`uc 1 TXIE 1 0 :1:4 
+`uc 1 RCIE 1 0 :1:5 
+`uc 1 ADIE 1 0 :1:6 
+`uc 1 TMR1GIE 1 0 :1:7 
+]
+"1644
+[u S50 . 1 `S41 1 . 1 0 ]
+[v _PIE1bits PIE1bits `VES50  1 e 1 @145 ]
+[s S83 . 1 `uc 1 CLC1IE 1 0 :1:0 
+`uc 1 CLC2IE 1 0 :1:1 
+`uc 1 CLC3IE 1 0 :1:2 
+`uc 1 CLC4IE 1 0 :1:3 
+`uc 1 TMR3IE 1 0 :1:4 
+`uc 1 TMR3GIE 1 0 :1:5 
+`uc 1 CSWIE 1 0 :1:6 
+`uc 1 OSFIE 1 0 :1:7 
+]
+"1768
+[u S92 . 1 `S83 1 . 1 0 ]
+[v _PIE3bits PIE3bits `VES92  1 e 1 @147 ]
+"1875
+[v _WDTCON WDTCON `VEuc  1 e 1 @151 ]
+"2191
+[v _LATA LATA `VEuc  1 e 1 @268 ]
+[s S906 . 1 `uc 1 LATA0 1 0 :1:0 
+`uc 1 LATA1 1 0 :1:1 
+`uc 1 LATA2 1 0 :1:2 
+`uc 1 . 1 0 :1:3 
+`uc 1 LATA4 1 0 :1:4 
+`uc 1 LATA5 1 0 :1:5 
+]
+"2206
+[u S913 . 1 `S906 1 . 1 0 ]
+[v _LATAbits LATAbits `VES913  1 e 1 @268 ]
+"2236
+[v _LATC LATC `VEuc  1 e 1 @270 ]
+[s S969 . 1 `uc 1 LATC0 1 0 :1:0 
+`uc 1 LATC1 1 0 :1:1 
+`uc 1 LATC2 1 0 :1:2 
+`uc 1 LATC3 1 0 :1:3 
+`uc 1 LATC4 1 0 :1:4 
+`uc 1 LATC5 1 0 :1:5 
+]
+"2251
+[u S976 . 1 `S969 1 . 1 0 ]
+[v _LATCbits LATCbits `VES976  1 e 1 @270 ]
+"2779
+[v _ANSELA ANSELA `VEuc  1 e 1 @396 ]
+"2824
+[v _ANSELC ANSELC `VEuc  1 e 1 @398 ]
+"3740
+[v _WPUA WPUA `VEuc  1 e 1 @524 ]
+[s S1096 . 1 `uc 1 WPUA0 1 0 :1:0 
+`uc 1 WPUA1 1 0 :1:1 
+`uc 1 WPUA2 1 0 :1:2 
+`uc 1 WPUA3 1 0 :1:3 
+`uc 1 WPUA4 1 0 :1:4 
+`uc 1 WPUA5 1 0 :1:5 
+]
+"3755
+[u S1103 . 1 `S1096 1 . 1 0 ]
+[v _WPUAbits WPUAbits `VES1103  1 e 1 @524 ]
+"3790
+[v _WPUC WPUC `VEuc  1 e 1 @526 ]
+[s S1113 . 1 `uc 1 WPUC0 1 0 :1:0 
+`uc 1 WPUC1 1 0 :1:1 
+`uc 1 WPUC2 1 0 :1:2 
+`uc 1 WPUC3 1 0 :1:3 
+`uc 1 WPUC4 1 0 :1:4 
+`uc 1 WPUC5 1 0 :1:5 
+]
+"3805
+[u S1120 . 1 `S1113 1 . 1 0 ]
+[v _WPUCbits WPUCbits `VES1120  1 e 1 @526 ]
+"3840
+[v _SSP1BUF SSP1BUF `VEuc  1 e 1 @529 ]
+"4094
+[v _SSP1ADD SSP1ADD `VEuc  1 e 1 @530 ]
+"4348
+[v _SSP1MSK SSP1MSK `VEuc  1 e 1 @531 ]
+"4602
+[v _SSP1STAT SSP1STAT `VEuc  1 e 1 @532 ]
+[s S598 . 1 `uc 1 BF 1 0 :1:0 
+`uc 1 UA 1 0 :1:1 
+`uc 1 R_nW 1 0 :1:2 
+`uc 1 S 1 0 :1:3 
+`uc 1 P 1 0 :1:4 
+`uc 1 D_nA 1 0 :1:5 
+`uc 1 CKE 1 0 :1:6 
+`uc 1 SMP 1 0 :1:7 
+]
+"4624
+[u S607 . 1 `S598 1 . 1 0 ]
+[v _SSP1STATbits SSP1STATbits `VES607  1 e 1 @532 ]
+"4724
+[v _SSP1CON1 SSP1CON1 `VEuc  1 e 1 @533 ]
+[s S391 . 1 `uc 1 SSPM 1 0 :4:0 
+`uc 1 CKP 1 0 :1:4 
+`uc 1 SSPEN 1 0 :1:5 
+`uc 1 SSPOV 1 0 :1:6 
+`uc 1 WCOL 1 0 :1:7 
+]
+"4757
+[s S397 . 1 `uc 1 SSPM0 1 0 :1:0 
+`uc 1 SSPM1 1 0 :1:1 
+`uc 1 SSPM2 1 0 :1:2 
+`uc 1 SSPM3 1 0 :1:3 
+]
+[u S402 . 1 `S391 1 . 1 0 `S397 1 . 1 0 ]
+[v _SSP1CON1bits SSP1CON1bits `VES402  1 e 1 @533 ]
+"4994
+[v _SSP1CON2 SSP1CON2 `VEuc  1 e 1 @534 ]
+[s S631 . 1 `uc 1 SEN 1 0 :1:0 
+`uc 1 RSEN 1 0 :1:1 
+`uc 1 PEN 1 0 :1:2 
+`uc 1 RCEN 1 0 :1:3 
+`uc 1 ACKEN 1 0 :1:4 
+`uc 1 ACKDT 1 0 :1:5 
+`uc 1 ACKSTAT 1 0 :1:6 
+`uc 1 GCEN 1 0 :1:7 
+]
+"5016
+[u S640 . 1 `S631 1 . 1 0 ]
+[v _SSP1CON2bits SSP1CON2bits `VES640  1 e 1 @534 ]
+"5946
+[v _ODCONA ODCONA `VEuc  1 e 1 @652 ]
+"5991
+[v _ODCONC ODCONC `VEuc  1 e 1 @654 ]
+"6445
+[v _SLRCONA SLRCONA `VEuc  1 e 1 @780 ]
+"6490
+[v _SLRCONC SLRCONC `VEuc  1 e 1 @782 ]
+"6856
+[v _INLVLA INLVLA `VEuc  1 e 1 @908 ]
+"6906
+[v _INLVLC INLVLC `VEuc  1 e 1 @910 ]
+"7532
+[v _TMR3L TMR3L `VEuc  1 e 1 @1041 ]
+"7552
+[v _TMR3H TMR3H `VEuc  1 e 1 @1042 ]
+"7572
+[v _T3CON T3CON `VEuc  1 e 1 @1043 ]
+[s S808 . 1 `uc 1 TMR3ON 1 0 :1:0 
+`uc 1 . 1 0 :1:1 
+`uc 1 T3SYNC 1 0 :1:2 
+`uc 1 T3SOSC 1 0 :1:3 
+`uc 1 T3CKPS 1 0 :2:4 
+`uc 1 TMR3CS 1 0 :2:6 
+]
+"7594
+[s S815 . 1 `uc 1 . 1 0 :4:0 
+`uc 1 T3CKPS0 1 0 :1:4 
+`uc 1 T3CKPS1 1 0 :1:5 
+`uc 1 TMR3CS0 1 0 :1:6 
+`uc 1 TMR3CS1 1 0 :1:7 
+]
+[u S821 . 1 `S808 1 . 1 0 `S815 1 . 1 0 ]
+[v _T3CONbits T3CONbits `VES821  1 e 1 @1043 ]
+"7644
+[v _T3GCON T3GCON `VEuc  1 e 1 @1044 ]
+[s S838 . 1 `uc 1 T3GSS 1 0 :2:0 
+`uc 1 T3GVAL 1 0 :1:2 
+`uc 1 T3GGO_nDONE 1 0 :1:3 
+`uc 1 T3GSPM 1 0 :1:4 
+`uc 1 T3GTM 1 0 :1:5 
+`uc 1 T3GPOL 1 0 :1:6 
+`uc 1 TMR3GE 1 0 :1:7 
+]
+"7664
+[s S846 . 1 `uc 1 T3GSS0 1 0 :1:0 
+`uc 1 T3GSS1 1 0 :1:1 
+]
+[u S849 . 1 `S838 1 . 1 0 `S846 1 . 1 0 ]
+[v _T3GCONbits T3GCONbits `VES849  1 e 1 @1044 ]
+"8175
+[v _NCO1ACCL NCO1ACCL `VEuc  1 e 1 @1176 ]
+"8195
+[v _NCO1ACCH NCO1ACCH `VEuc  1 e 1 @1177 ]
+"8215
+[v _NCO1ACCU NCO1ACCU `VEuc  1 e 1 @1178 ]
+"8244
+[v _NCO1INCL NCO1INCL `VEuc  1 e 1 @1179 ]
+"8264
+[v _NCO1INCH NCO1INCH `VEuc  1 e 1 @1180 ]
+"8284
+[v _NCO1INCU NCO1INCU `VEuc  1 e 1 @1181 ]
+"8304
+[v _NCO1CON NCO1CON `VEuc  1 e 1 @1182 ]
+[s S351 . 1 `uc 1 N1PFM 1 0 :1:0 
+`uc 1 . 1 0 :3:1 
+`uc 1 N1POL 1 0 :1:4 
+`uc 1 N1OUT 1 0 :1:5 
+`uc 1 . 1 0 :1:6 
+`uc 1 N1EN 1 0 :1:7 
+]
+"8319
+[u S358 . 1 `S351 1 . 1 0 ]
+[v _NCO1CONbits NCO1CONbits `VES358  1 e 1 @1182 ]
+"8344
+[v _NCO1CLK NCO1CLK `VEuc  1 e 1 @1183 ]
+"10257
+[v _NVMADRL NVMADRL `VEuc  1 e 1 @2193 ]
+"10509
+[v _NVMADRH NVMADRH `VEuc  1 e 1 @2194 ]
+"10759
+[v _NVMDATL NVMDATL `VEuc  1 e 1 @2195 ]
+"11011
+[v _NVMDATH NVMDATH `VEuc  1 e 1 @2196 ]
+[s S266 . 1 `uc 1 RD 1 0 :1:0 
+`uc 1 WR 1 0 :1:1 
+`uc 1 WREN 1 0 :1:2 
+`uc 1 WRERR 1 0 :1:3 
+`uc 1 FREE 1 0 :1:4 
+`uc 1 LWLO 1 0 :1:5 
+`uc 1 NVMREGS 1 0 :1:6 
+]
+"11256
+[s S274 . 1 `uc 1 . 1 0 :6:0 
+`uc 1 CFGS 1 0 :1:6 
+]
+[u S277 . 1 `S266 1 . 1 0 `S274 1 . 1 0 ]
+[v _NVMCON1bits NVMCON1bits `VES277  1 e 1 @2197 ]
+"11416
+[v _NVMCON2 NVMCON2 `VEuc  1 e 1 @2198 ]
+"11575
+[v _PMD0 PMD0 `VEuc  1 e 1 @2321 ]
+"11620
+[v _PMD1 PMD1 `VEuc  1 e 1 @2322 ]
+"11682
+[v _PMD2 PMD2 `VEuc  1 e 1 @2323 ]
+"11722
+[v _PMD3 PMD3 `VEuc  1 e 1 @2324 ]
+"11784
+[v _PMD4 PMD4 `VEuc  1 e 1 @2325 ]
+"11818
+[v _PMD5 PMD5 `VEuc  1 e 1 @2326 ]
+"11927
+[v _OSCCON1 OSCCON1 `VEuc  1 e 1 @2329 ]
+"12067
+[v _OSCCON3 OSCCON3 `VEuc  1 e 1 @2331 ]
+"12164
+[v _OSCEN OSCEN `VEuc  1 e 1 @2333 ]
+"12210
+[v _OSCTUNE OSCTUNE `VEuc  1 e 1 @2334 ]
+"12268
+[v _OSCFRQ OSCFRQ `VEuc  1 e 1 @2335 ]
+"13166
+[v _SSP1CLKPPS SSP1CLKPPS `VEuc  1 e 1 @3616 ]
+"13218
+[v _SSP1DATPPS SSP1DATPPS `VEuc  1 e 1 @3617 ]
+"13974
+[v _RC0PPS RC0PPS `VEuc  1 e 1 @3744 ]
+"14026
+[v _RC1PPS RC1PPS `VEuc  1 e 1 @3745 ]
+"14078
+[v _RC2PPS RC2PPS `VEuc  1 e 1 @3746 ]
+"65 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[v _i2c1WrData i2c1WrData `VEuc  1 e 1 0 ]
+"66
+[v _i2c1RdData i2c1RdData `VEuc  1 e 1 0 ]
+"67
+[v _i2c1SlaveAddr i2c1SlaveAddr `VEuc  1 e 1 0 ]
+"68
+[v _i2c1SlaveState i2c1SlaveState `VEE6389  1 s 1 i2c1SlaveState ]
+"57 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/tmr3.c
+[v _timer3ReloadVal timer3ReloadVal `VEus  1 e 2 0 ]
+"58
+[v _TMR3_InterruptHandler TMR3_InterruptHandler `*.37(v  1 e 2 0 ]
+"1255 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _main main `(v  1 e 1 0 ]
+{
+"1256
+[v main@n n `uc  1 a 1 48 ]
+"1291
+} 0
+"1065
+[v _tick_timer_init tick_timer_init `(v  1 s 1 tick_timer_init ]
+{
+"1074
+} 0
+"1054
+[v _take_ticks take_ticks `(uc  1 s 1 take_ticks ]
+{
+"1055
+[v take_ticks@n n `uc  1 a 1 0 ]
+"1062
+} 0
+"1046
+[v _keyer_step keyer_step `(v  1 s 1 keyer_step ]
+{
+"1052
+} 0
+"595
+[v _seq_tick seq_tick `(v  1 s 1 seq_tick ]
+{
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+[v seq_tick@s s `*.5S942  1 a 1 wreg ]
+"597
+[v seq_tick@extra extra `us  1 a 2 38 ]
+"596
+[v seq_tick@got got `uc  1 a 1 40 ]
+"595
+[v seq_tick@s s `*.5S942  1 a 1 wreg ]
+"599
+"595
+[v seq_tick@s s `*.5S942  1 a 1 41 ]
+"656
+} 0
+"566
+[v _seq_tick_buf seq_tick_buf `(v  1 s 1 seq_tick_buf ]
+{
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+[v seq_tick_buf@s s `*.5S942  1 a 1 wreg ]
+[v seq_tick_buf@s s `*.5S942  1 a 1 wreg ]
+[v seq_tick_buf@s s `*.5S942  1 a 1 29 ]
+"593
+} 0
+"535
+[v _seq_buf_next seq_buf_next `(v  1 s 1 seq_buf_next ]
+{
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+[v seq_buf_next@s s `*.5S942  1 a 1 wreg ]
+"537
+[v seq_buf_next@t t `us  1 a 2 22 ]
+"536
+[v seq_buf_next@sym sym `uc  1 a 1 21 ]
+"535
+[v seq_buf_next@s s `*.5S942  1 a 1 wreg ]
+"539
+"535
+[v seq_buf_next@s s `*.5S942  1 a 1 24 ]
+"564
+} 0
+"453
+[v _buf_pop buf_pop `(uc  1 s 1 buf_pop ]
+{
+[v buf_pop@sym sym `*.4uc  1 a 1 wreg ]
+[v buf_pop@sym sym `*.4uc  1 a 1 wreg ]
+[v buf_pop@sym sym `*.4uc  1 a 1 0 ]
+"462
+} 0
+"492
+[v _seq_next seq_next `(uc  1 s 1 seq_next ]
+{
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+[v seq_next@s s `*.5S942  1 a 1 wreg ]
+"493
+[v seq_next@p p `*.25DCuc  1 a 2 11 ]
+"495
+[v seq_next@n n `uc  1 a 1 15 ]
+"494
+[v seq_next@c c `uc  1 a 1 13 ]
+"492
+[v seq_next@s s `*.5S942  1 a 1 wreg ]
+[v seq_next@len len `*.5uc  1 p 1 6 ]
+[v seq_next@bits bits `*.5us  1 p 1 7 ]
+[v seq_next@s s `*.5S942  1 a 1 14 ]
+"514
+} 0
+"209
+[v _morse_lookup morse_lookup `(*.25DCuc  1 s 2 morse_lookup ]
+{
+[v morse_lookup@c c `uc  1 a 1 wreg ]
+[v morse_lookup@c c `uc  1 a 1 wreg ]
+"211
+[v morse_lookup@table table `DC[43]*.25DCuc  1 s 86 table ]
+"220
+[v morse_lookup@c c `uc  1 a 1 5 ]
+"239
+} 0
+"529
+[v _seq_elem_ms seq_elem_ms `(us  1 s 2 seq_elem_ms ]
+{
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+[v seq_elem_ms@s s `*.5S942  1 a 1 wreg ]
+[v seq_elem_ms@s s `*.5S942  1 a 1 wreg ]
+[v seq_elem_ms@s s `*.5S942  1 a 1 4 ]
+"531
+} 0
+"741
+[v _paddle_tick paddle_tick `(v  1 s 1 paddle_tick ]
+{
+"918
+} 0
+"708
+[v _pd_start_element pd_start_element `(v  1 s 1 pd_start_element ]
+{
+[v pd_start_element@dash dash `uc  1 a 1 wreg ]
+[v pd_start_element@dash dash `uc  1 a 1 wreg ]
+[v pd_start_element@dash dash `uc  1 a 1 5 ]
+"725
+} 0
+"698
+[v _pd_close_letter pd_close_letter `(v  1 s 1 pd_close_letter ]
+{
+"706
+} 0
+"687
+[v _pd_suspend pd_suspend `(v  1 s 1 pd_suspend ]
+{
+"696
+} 0
+"443
+[v _buf_push buf_push `(v  1 s 1 buf_push ]
+{
+[v buf_push@sym sym `uc  1 a 1 wreg ]
+[v buf_push@sym sym `uc  1 a 1 wreg ]
+[v buf_push@sym sym `uc  1 a 1 2 ]
+"451
+} 0
+"727
+[v _pd_end_of_letter pd_end_of_letter `(v  1 s 1 pd_end_of_letter ]
+{
+"739
+} 0
+"1011
+[v _outputs_update outputs_update `(v  1 s 1 outputs_update ]
+{
+"1013
+[v outputs_update@tone tone `uc  1 a 1 6 ]
+"1012
+[v outputs_update@key key `uc  1 a 1 5 ]
+"1014
+[v outputs_update@active active `uc  1 a 1 4 ]
+"1043
+} 0
+"683
+[v _buffered_mode buffered_mode `(uc  1 s 1 buffered_mode ]
+{
+"685
+} 0
+"970
+[v _mem_tick mem_tick `(v  1 s 1 mem_tick ]
+{
+"1002
+} 0
+"516
+[v _seq_start_text seq_start_text `(v  1 s 1 seq_start_text ]
+{
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+[v seq_start_text@s s `*.5S942  1 a 1 wreg ]
+[v seq_start_text@s s `*.5S942  1 a 1 wreg ]
+[v seq_start_text@text text `*.26DCuc  1 p 2 0 ]
+[v seq_start_text@len len `uc  1 p 1 2 ]
+[v seq_start_text@s s `*.5S942  1 a 1 3 ]
+"521
+} 0
+"425
+[v _paddles_closed paddles_closed `(uc  1 s 1 paddles_closed ]
+{
+"427
+} 0
+"99 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/tmr3.c
+[v _TMR3_StopTimer TMR3_StopTimer `(v  1 e 1 0 ]
+{
+"103
+} 0
+"142
+[v _TMR3_Reload TMR3_Reload `(v  1 e 1 0 ]
+{
+"145
+} 0
+"120
+[v _TMR3_WriteTimer TMR3_WriteTimer `(v  1 e 1 0 ]
+{
+[v TMR3_WriteTimer@timerVal timerVal `us  1 p 2 0 ]
+"140
+} 0
+"50 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/mcc.c
+[v _SYSTEM_Initialize SYSTEM_Initialize `(v  1 e 1 0 ]
+{
+"60
+} 0
+"76
+[v _WDT_Initialize WDT_Initialize `(v  1 e 1 0 ]
+{
+"80
+} 0
+"64 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/tmr3.c
+[v _TMR3_Initialize TMR3_Initialize `(v  1 e 1 0 ]
+{
+"91
+} 0
+"171
+[v _TMR3_SetInterruptHandler TMR3_SetInterruptHandler `(v  1 e 1 0 ]
+{
+[v TMR3_SetInterruptHandler@InterruptHandler InterruptHandler `*.37(v  1 p 2 0 ]
+"173
+} 0
+"82 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/mcc.c
+[v _PMD_Initialize PMD_Initialize `(v  1 e 1 0 ]
+{
+"96
+} 0
+"55 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/pin_manager.c
+[v _PIN_MANAGER_Initialize PIN_MANAGER_Initialize `(v  1 e 1 0 ]
+{
+"111
+} 0
+"62 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/mcc.c
+[v _OSCILLATOR_Initialize OSCILLATOR_Initialize `(v  1 e 1 0 ]
+{
+"74
+} 0
+"58 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/nco1.c
+[v _NCO1_Initialize NCO1_Initialize `(v  1 e 1 0 ]
+{
+"81
+} 0
+"1246 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _I2C_Initialize I2C_Initialize `(v  1 e 1 0 ]
+{
+"1253
+} 0
+"116 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[v _I2C1_Open I2C1_Open `(v  1 e 1 0 ]
+{
+"128
+} 0
+"246
+[v _I2C1_SlaveSetWriteIntHandler I2C1_SlaveSetWriteIntHandler `(v  1 e 1 0 ]
+{
+[v I2C1_SlaveSetWriteIntHandler@handler handler `*.37(v  1 p 2 0 ]
+"248
+} 0
+"279
+[v _I2C1_SlaveSetWrColIntHandler I2C1_SlaveSetWrColIntHandler `(v  1 e 1 0 ]
+{
+[v I2C1_SlaveSetWrColIntHandler@handler handler `*.37(v  1 p 2 0 ]
+"281
+} 0
+"336
+[v _I2C1_SlaveSetSlaveMask I2C1_SlaveSetSlaveMask `T(v  1 s 1 I2C1_SlaveSetSlaveMask ]
+{
+[v I2C1_SlaveSetSlaveMask@maskAddr maskAddr `uc  1 a 1 wreg ]
+[v I2C1_SlaveSetSlaveMask@maskAddr maskAddr `uc  1 a 1 wreg ]
+"338
+[v I2C1_SlaveSetSlaveMask@maskAddr maskAddr `uc  1 a 1 0 ]
+"339
+} 0
+"331
+[v _I2C1_SlaveSetSlaveAddr I2C1_SlaveSetSlaveAddr `T(v  1 s 1 I2C1_SlaveSetSlaveAddr ]
+{
+[v I2C1_SlaveSetSlaveAddr@slaveAddr slaveAddr `uc  1 a 1 wreg ]
+[v I2C1_SlaveSetSlaveAddr@slaveAddr slaveAddr `uc  1 a 1 wreg ]
+"333
+[v I2C1_SlaveSetSlaveAddr@slaveAddr slaveAddr `uc  1 a 1 0 ]
+"334
+} 0
+"229
+[v _I2C1_SlaveSetReadIntHandler I2C1_SlaveSetReadIntHandler `(v  1 e 1 0 ]
+{
+[v I2C1_SlaveSetReadIntHandler@handler handler `*.37(v  1 p 2 0 ]
+"231
+} 0
+"223
+[v _I2C1_SlaveSetIsrHandler I2C1_SlaveSetIsrHandler `(v  1 e 1 0 ]
+{
+[v I2C1_SlaveSetIsrHandler@handler handler `*.37(v  1 p 2 0 ]
+"226
+} 0
+"295
+[v _I2C1_SlaveSetBusColIntHandler I2C1_SlaveSetBusColIntHandler `(v  1 e 1 0 ]
+{
+[v I2C1_SlaveSetBusColIntHandler@handler handler `*.37(v  1 p 2 0 ]
+"297
+} 0
+"263
+[v _I2C1_SlaveSetAddrIntHandler I2C1_SlaveSetAddrIntHandler `(v  1 e 1 0 ]
+{
+[v I2C1_SlaveSetAddrIntHandler@handler handler `*.37(v  1 p 2 0 ]
+"265
+} 0
+"310
+[v _I2C1_SlaveOpen I2C1_SlaveOpen `T(a  1 s 1 I2C1_SlaveOpen ]
+{
+"321
+} 0
+"341
+[v _I2C1_SlaveEnableIrq I2C1_SlaveEnableIrq `T(v  1 s 1 I2C1_SlaveEnableIrq ]
+{
+"344
+} 0
+"108
+[v _I2C1_Initialize I2C1_Initialize `(v  1 e 1 0 ]
+{
+"114
+} 0
+"1076 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _CW_Update_Config CW_Update_Config `(v  1 e 1 0 ]
+{
+"1078
+[v CW_Update_Config@p1 p1 `uc  1 a 1 45 ]
+"1077
+[v CW_Update_Config@scan_msg scan_msg `uc  1 a 1 44 ]
+"1079
+[v CW_Update_Config@p2 p2 `uc  1 a 1 43 ]
+"1217
+} 0
+"938
+[v _msg_save_to_eeprom msg_save_to_eeprom `(v  1 s 1 msg_save_to_eeprom ]
+{
+[v msg_save_to_eeprom@slot slot `uc  1 a 1 wreg ]
+"940
+[v msg_save_to_eeprom@base base `us  1 a 2 17 ]
+"939
+[v msg_save_to_eeprom@i i `uc  1 a 1 20 ]
+"938
+[v msg_save_to_eeprom@slot slot `uc  1 a 1 wreg ]
+"942
+[v msg_save_to_eeprom@slot slot `uc  1 a 1 19 ]
+"951
+} 0
+"150 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\pic\__eeprom.c
+[v ___ctoee __ctoee `(uc  1 e 1 0 ]
+{
+[v ___ctoee@addr addr `*.28VEv  1 a 1 wreg ]
+[v ___ctoee@addr addr `*.28VEv  1 a 1 wreg ]
+[v ___ctoee@data data `uc  1 p 1 5 ]
+"152
+[v ___ctoee@addr addr `*.28VEv  1 a 1 6 ]
+"154
+} 0
+"954 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _mem_play_request mem_play_request `(v  1 s 1 mem_play_request ]
+{
+"968
+} 0
+"523
+[v _seq_stop seq_stop `(v  1 s 1 seq_stop ]
+{
+[s S942 . 19 `uc 1 state 1 0 `uc 1 mark 1 1 `uc 1 tone 1 2 `uc 1 farns 1 3 `uc 1 use_buf 1 4 `*.26DCuc 1 text 2 5 `uc 1 text_pos 1 7 `uc 1 text_len 1 8 `uc 1 len 1 9 `uc 1 idx 1 10 `us 1 bits 2 11 `us 1 timer 2 13 `us 1 target 2 15 `us 1 idle_ms 2 17 ]
+[v seq_stop@s s `*.5S942  1 a 1 wreg ]
+[v seq_stop@s s `*.5S942  1 a 1 wreg ]
+[v seq_stop@s s `*.5S942  1 a 1 0 ]
+"527
+} 0
+"157 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\pic\__eeprom.c
+[v ___itoee __itoee `(ui  1 e 2 0 ]
+{
+[v ___itoee@addr addr `*.28VEv  1 a 1 wreg ]
+[v ___itoee@addr addr `*.28VEv  1 a 1 wreg ]
+[v ___itoee@data data `ui  1 p 2 5 ]
+"159
+[v ___itoee@addr addr `*.28VEv  1 a 1 7 ]
+"161
+} 0
+"39
+[v ___memcpyee __memcpyee `(v  1 e 1 0 ]
+{
+[v ___memcpyee@to to `*.28VEuc  1 a 1 wreg ]
+"41
+[v ___memcpyee@ptr ptr `*.4DCuc  1 a 1 3 ]
+"39
+[v ___memcpyee@to to `*.28VEuc  1 a 1 wreg ]
+[v ___memcpyee@from from `*.4DCuc  1 p 1 0 ]
+[v ___memcpyee@size size `uc  1 p 1 1 ]
+"41
+[v ___memcpyee@to to `*.28VEuc  1 a 1 4 ]
+"101
+} 0
+"180 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/memory.c
+[v _DATAEE_WriteByte DATAEE_WriteByte `(v  1 e 1 0 ]
+{
+"182
+[v DATAEE_WriteByte@GIEBitValue GIEBitValue `uc  1 a 1 3 ]
+"180
+[v DATAEE_WriteByte@bAdd bAdd `us  1 p 2 0 ]
+[v DATAEE_WriteByte@bData bData `uc  1 p 1 2 ]
+"200
+} 0
+"257 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _CMD_dequeue CMD_dequeue `(uc  1 e 1 0 ]
+{
+[v CMD_dequeue@p1 p1 `*.4uc  1 a 1 wreg ]
+"258
+[v CMD_dequeue@ret ret `uc  1 a 1 8 ]
+"257
+[v CMD_dequeue@p1 p1 `*.4uc  1 a 1 wreg ]
+[v CMD_dequeue@p2 p2 `*.4uc  1 p 1 4 ]
+[v CMD_dequeue@p1 p1 `*.4uc  1 a 1 7 ]
+"279
+} 0
+"4 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul8.c
+[v ___bmul __bmul `(uc  1 e 1 0 ]
+{
+[v ___bmul@multiplier multiplier `uc  1 a 1 wreg ]
+"6
+[v ___bmul@product product `uc  1 a 1 2 ]
+"4
+[v ___bmul@multiplier multiplier `uc  1 a 1 wreg ]
+[v ___bmul@multiplicand multiplicand `uc  1 p 1 0 ]
+"6
+[v ___bmul@multiplier multiplier `uc  1 a 1 3 ]
+"51
+} 0
+"1219 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _CW_Initialize CW_Initialize `(v  1 e 1 0 ]
+{
+"1244
+} 0
+"924
+[v _msg_load_from_eeprom msg_load_from_eeprom `(v  1 s 1 msg_load_from_eeprom ]
+{
+[v msg_load_from_eeprom@slot slot `uc  1 a 1 wreg ]
+"926
+[v msg_load_from_eeprom@base base `us  1 a 2 17 ]
+"925
+[v msg_load_from_eeprom@i i `uc  1 a 1 20 ]
+"924
+[v msg_load_from_eeprom@slot slot `uc  1 a 1 wreg ]
+"928
+[v msg_load_from_eeprom@slot slot `uc  1 a 1 19 ]
+"936
+} 0
+"104 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\pic\__eeprom.c
+[v ___eetoc __eetoc `(uc  1 e 1 0 ]
+{
+[v ___eetoc@addr addr `*.28VEv  1 a 1 wreg ]
+"106
+[v ___eetoc@data data `uc  1 a 1 6 ]
+"104
+[v ___eetoc@addr addr `*.28VEv  1 a 1 wreg ]
+"107
+[v ___eetoc@addr addr `*.28VEv  1 a 1 5 ]
+"109
+} 0
+"3 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\memset.c
+[v _memset memset `(*.5v  1 e 2 0 ]
+{
+[v memset@dest dest `*.5v  1 a 1 wreg ]
+"5
+[v memset@p p `*.5uc  1 a 1 5 ]
+"3
+[v memset@dest dest `*.5v  1 a 1 wreg ]
+[v memset@c c `i  1 p 2 0 ]
+[v memset@n n `ui  1 p 2 2 ]
+"5
+[v memset@dest dest `*.5v  1 a 1 6 ]
+"10
+} 0
+"349 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _keyer_update keyer_update `(v  1 e 1 0 ]
+{
+"351
+[v keyer_update@gap gap `l  1 a 4 35 ]
+"350
+[v keyer_update@text_wpm text_wpm `i  1 a 2 39 ]
+"423
+} 0
+"15 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul16.c
+[v ___wmul __wmul `(ui  1 e 2 0 ]
+{
+"17
+[v ___wmul@product product `ui  1 a 2 13 ]
+"15
+[v ___wmul@multiplier multiplier `ui  1 p 2 9 ]
+[v ___wmul@multiplicand multiplicand `ui  1 p 2 11 ]
+"53
+} 0
+"15 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul32.c
+[v ___lmul __lmul `(ul  1 e 4 0 ]
+{
+"17
+[v ___lmul@product product `ul  1 a 4 8 ]
+"15
+[v ___lmul@multiplier multiplier `ul  1 p 4 0 ]
+[v ___lmul@multiplicand multiplicand `ul  1 p 4 4 ]
+"129
+} 0
+"5 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\__lldiv.c
+[v ___lldiv __lldiv `(ul  1 e 4 0 ]
+{
+"10
+[v ___lldiv@quotient quotient `ul  1 a 4 21 ]
+"11
+[v ___lldiv@counter counter `uc  1 a 1 25 ]
+"5
+[v ___lldiv@divisor divisor `ul  1 p 4 12 ]
+[v ___lldiv@dividend dividend `ul  1 p 4 16 ]
+"30
+} 0
+"5 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\awdiv.c
+[v ___awdiv __awdiv `(i  1 e 2 0 ]
+{
+"10
+[v ___awdiv@quotient quotient `i  1 a 2 7 ]
+"11
+[v ___awdiv@sign sign `uc  1 a 1 6 ]
+[v ___awdiv@counter counter `uc  1 a 1 5 ]
+"5
+[v ___awdiv@divisor divisor `i  1 p 2 0 ]
+[v ___awdiv@dividend dividend `i  1 p 2 2 ]
+"41
+} 0
+"5 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\aldiv.c
+[v ___aldiv __aldiv `(l  1 e 4 0 ]
+{
+"10
+[v ___aldiv@quotient quotient `l  1 a 4 23 ]
+"11
+[v ___aldiv@sign sign `uc  1 a 1 22 ]
+[v ___aldiv@counter counter `uc  1 a 1 21 ]
+"5
+[v ___aldiv@divisor divisor `l  1 p 4 12 ]
+[v ___aldiv@dividend dividend `l  1 p 4 16 ]
+"41
+} 0
+"439 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _buf_clear buf_clear `(v  1 s 1 buf_clear ]
+{
+"441
+} 0
+"112 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\pic\__eeprom.c
+[v ___eetoi __eetoi `(ui  1 e 2 0 ]
+{
+[v ___eetoi@addr addr `*.28VEv  1 a 1 wreg ]
+"114
+[v ___eetoi@data data `ui  1 a 2 7 ]
+"112
+[v ___eetoi@addr addr `*.28VEv  1 a 1 wreg ]
+"115
+[v ___eetoi@addr addr `*.28VEv  1 a 1 9 ]
+"117
+} 0
+"6
+[v ___eecpymem __eecpymem `(v  1 e 1 0 ]
+{
+[v ___eecpymem@to to `*.4VEuc  1 a 1 wreg ]
+"8
+[v ___eecpymem@cp cp `*.4VEuc  1 a 1 3 ]
+"6
+[v ___eecpymem@to to `*.4VEuc  1 a 1 wreg ]
+[v ___eecpymem@from from `*.28VEuc  1 p 1 0 ]
+[v ___eecpymem@size size `uc  1 p 1 1 ]
+"8
+[v ___eecpymem@to to `*.4VEuc  1 a 1 4 ]
+"36
+} 0
+"54 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/interrupt_manager.c
+[v _INTERRUPT_InterruptManager INTERRUPT_InterruptManager `II(v  1 e 1 0 ]
+{
+"87
+} 0
+"252 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _keyer_tick_isr keyer_tick_isr `(v  1 e 1 0 ]
+{
+"255
+} 0
+"157 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/tmr3.c
+[v _TMR3_ISR TMR3_ISR `(v  1 e 1 0 ]
+{
+"168
+} 0
+"120
+[v i1_TMR3_WriteTimer TMR3_WriteTimer `(v  1 e 1 0 ]
+{
+[v i1TMR3_WriteTimer@timerVal timerVal `us  1 p 2 0 ]
+"140
+} 0
+"241 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _Audio_interrupt_time_out Audio_interrupt_time_out `(v  1 e 1 0 ]
+{
+"249
+} 0
+"175 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/tmr3.c
+[v _TMR3_DefaultInterruptHandler TMR3_DefaultInterruptHandler `(v  1 e 1 0 ]
+{
+"178
+} 0
+"165 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[v _I2C1_Isr I2C1_Isr `(v  1 s 1 I2C1_Isr ]
+{
+"220
+} 0
+"250
+[v _I2C1_SlaveWrCallBack I2C1_SlaveWrCallBack `(v  1 s 1 I2C1_SlaveWrCallBack ]
+{
+"256
+} 0
+"258
+[v _I2C1_SlaveDefWrInterruptHandler I2C1_SlaveDefWrInterruptHandler `(v  1 s 1 I2C1_SlaveDefWrInterruptHandler ]
+{
+"260
+} 0
+"342 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _I2C_SlaveTransmitCallbackHandler I2C_SlaveTransmitCallbackHandler `(v  1 e 1 0 ]
+{
+"344
+} 0
+"140 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[v _I2C1_Write I2C1_Write `(v  1 e 1 0 ]
+{
+[v I2C1_Write@data data `uc  1 a 1 wreg ]
+[v I2C1_Write@data data `uc  1 a 1 wreg ]
+"142
+[v I2C1_Write@data data `uc  1 a 1 1 ]
+"143
+} 0
+"391
+[v _I2C1_SlaveSendTxData I2C1_SlaveSendTxData `T(v  1 s 1 I2C1_SlaveSendTxData ]
+{
+[v I2C1_SlaveSendTxData@data data `uc  1 a 1 wreg ]
+[v I2C1_SlaveSendTxData@data data `uc  1 a 1 wreg ]
+"393
+[v I2C1_SlaveSendTxData@data data `uc  1 a 1 0 ]
+"394
+} 0
+"361
+[v _I2C1_SlaveReleaseClock I2C1_SlaveReleaseClock `T(v  1 s 1 I2C1_SlaveReleaseClock ]
+{
+"364
+} 0
+"233
+[v _I2C1_SlaveRdCallBack I2C1_SlaveRdCallBack `(v  1 s 1 I2C1_SlaveRdCallBack ]
+{
+"239
+} 0
+"241
+[v _I2C1_SlaveDefRdInterruptHandler I2C1_SlaveDefRdInterruptHandler `(v  1 s 1 I2C1_SlaveDefRdInterruptHandler ]
+{
+"243
+} 0
+"322 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _I2C_SlaveReceiveCallbackHandler I2C_SlaveReceiveCallbackHandler `(v  1 e 1 0 ]
+{
+"323
+[v I2C_SlaveReceiveCallbackHandler@b b `uc  1 a 1 11 ]
+"340
+} 0
+"281
+[v _CMD_queue_add CMD_queue_add `(v  1 e 1 0 ]
+{
+[v CMD_queue_add@command command `uc  1 a 1 wreg ]
+[v CMD_queue_add@command command `uc  1 a 1 wreg ]
+[v CMD_queue_add@p1 p1 `uc  1 p 1 4 ]
+[v CMD_queue_add@p2 p2 `uc  1 p 1 5 ]
+"284
+[v CMD_queue_add@command command `uc  1 a 1 10 ]
+"303
+} 0
+"4 C:\Program Files\Microchip\xc8\v2.45\pic\sources\c99\common\Umul8.c
+[v i1___bmul __bmul `(uc  1 e 1 0 ]
+{
+[v i1___bmul@multiplier multiplier `uc  1 a 1 wreg ]
+"6
+[v i1___bmul@product product `uc  1 a 1 2 ]
+"4
+[v i1___bmul@multiplier multiplier `uc  1 a 1 wreg ]
+[v i1___bmul@multiplicand multiplicand `uc  1 p 1 0 ]
+"6
+[v i1___bmul@multiplier multiplier `uc  1 a 1 3 ]
+"51
+} 0
+"381 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[v _I2C1_SlaveIsTxBufEmpty I2C1_SlaveIsTxBufEmpty `T(a  1 s 1 I2C1_SlaveIsTxBufEmpty ]
+{
+"384
+} 0
+"386
+[v _I2C1_SlaveIsRxBufFull I2C1_SlaveIsRxBufFull `T(a  1 s 1 I2C1_SlaveIsRxBufFull ]
+{
+"389
+} 0
+"351
+[v _I2C1_SlaveIsRead I2C1_SlaveIsRead `T(a  1 s 1 I2C1_SlaveIsRead ]
+{
+"354
+} 0
+"346
+[v _I2C1_SlaveIsAddr I2C1_SlaveIsAddr `T(a  1 s 1 I2C1_SlaveIsAddr ]
+{
+"349
+} 0
+"356
+[v _I2C1_SlaveClearIrq I2C1_SlaveClearIrq `T(v  1 s 1 I2C1_SlaveClearIrq ]
+{
+"359
+} 0
+"267
+[v _I2C1_SlaveAddrCallBack I2C1_SlaveAddrCallBack `(v  1 s 1 I2C1_SlaveAddrCallBack ]
+{
+"272
+} 0
+"274
+[v _I2C1_SlaveDefAddrInterruptHandler I2C1_SlaveDefAddrInterruptHandler `(v  1 s 1 I2C1_SlaveDefAddrInterruptHandler ]
+{
+"276
+} 0
+"305 C:/Users/Ron/.grok/worktrees/keyer-buffer/main.c
+[v _I2C_SlaveAddressCallbackHandler I2C_SlaveAddressCallbackHandler `(v  1 e 1 0 ]
+{
+"320
+} 0
+"135 C:\Users\Ron\.grok\worktrees\keyer-buffer\mcc_generated_files/i2c1_slave.c
+[v _I2C1_Read I2C1_Read `(uc  1 e 1 0 ]
+{
+"138
+} 0
+"396
+[v _I2C1_SlaveGetRxData I2C1_SlaveGetRxData `T(uc  1 s 1 I2C1_SlaveGetRxData ]
+{
+"399
+} 0

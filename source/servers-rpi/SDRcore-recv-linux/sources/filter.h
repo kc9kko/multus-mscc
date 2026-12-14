@@ -1,0 +1,6 @@
+#ifndef FILTER_HEADER
+#define FILTER_HEADER
+
+
+
+#endif // FILTER_HEADER

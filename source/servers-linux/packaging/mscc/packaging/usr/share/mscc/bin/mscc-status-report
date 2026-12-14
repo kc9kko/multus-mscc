@@ -1,0 +1,726 @@
+#!/usr/bin/env python3
+"""
+MSCC install / runtime report — used by `mscc status` (CLI and desktop).
+
+Reads $HOME/.local/mscc config, matches PortAudio devices, checks CAT port,
+binaries, Virtual sinks, and Proficio USB. Exit 0 if no FAIL, else 1.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import List, Optional, Tuple
+
+
+def home() -> Path:
+    return Path(os.environ.get("HOME") or Path.home())
+
+
+def cfg_dir() -> Path:
+    return home() / ".local" / "mscc"
+
+
+def mscc_dir() -> Path:
+    return Path(os.environ.get("MSCC_DIR") or (home() / "mscc"))
+
+
+class Report:
+    def __init__(self) -> None:
+        self.fails = 0
+        self.warns = 0
+        self.lines: List[str] = []
+
+    def section(self, title: str) -> None:
+        self.lines.append("")
+        self.lines.append(f"=== {title} ===")
+
+    def ok(self, msg: str) -> None:
+        self.lines.append(f"  OK    {msg}")
+
+    def warn(self, msg: str) -> None:
+        self.warns += 1
+        self.lines.append(f"  WARN  {msg}")
+
+    def fail(self, msg: str) -> None:
+        self.fails += 1
+        self.lines.append(f"  FAIL  {msg}")
+
+    def info(self, msg: str) -> None:
+        self.lines.append(f"        {msg}")
+
+
+def read_text_file(path: Path) -> Optional[str]:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def read_first_line(path: Path) -> Optional[str]:
+    raw = read_text_file(path)
+    if raw is None:
+        return None
+    for line in raw.splitlines():
+        s = line.strip()
+        if s:
+            return s
+    return ""
+
+
+def parse_comm_port(line: str) -> Tuple[str, str]:
+    """Return (port_name, pin) from comm-port.ini line."""
+    name, pin = "?", "?"
+    m = re.search(r"COMM_PORT_NAME=([^,;]+)", line)
+    if m:
+        name = m.group(1).strip()
+    m = re.search(r"PIN=([0-9]+)", line)
+    if m:
+        pin = m.group(1)
+    return name, pin
+
+
+def parse_mscc_ini(text: str) -> dict:
+    out = {}
+    for part in re.split(r"[;\n]", text):
+        part = part.strip()
+        if "=" in part:
+            k, v = part.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
+def pgrep_x(name: str) -> List[str]:
+    try:
+        r = subprocess.run(
+            ["pgrep", "-x", name],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if r.returncode != 0:
+            return []
+        return [p for p in r.stdout.split() if p]
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+
+def check_processes(R: Report) -> None:
+    R.section("Servers")
+    for name in ("sdrcore-recv", "sdrcore-trans", "ms-sdr"):
+        pids = pgrep_x(name)
+        if pids:
+            R.ok(f"{name}: running (pid {' '.join(pids)})")
+        else:
+            R.info(f"{name}: stopped")
+
+
+def check_binaries(R: Report) -> None:
+    R.section("Binaries")
+    d = mscc_dir()
+    R.info(f"MSCC_DIR={d}")
+    if not d.is_dir():
+        R.fail(f"missing directory {d}")
+        return
+    for b in ("sdrcore-recv", "sdrcore-trans", "ms-sdr", "mscc.sh"):
+        p = d / b
+        if p.is_file() and os.access(p, os.X_OK):
+            R.ok(f"{b}")
+        else:
+            R.fail(f"missing or not executable: {p}")
+
+
+def _ldd(path: str) -> str:
+    r = subprocess.run(
+        ["ldd", path],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    return r.stdout + r.stderr
+
+
+def _pa_so_from_ldd(text: str) -> Optional[str]:
+    for ln in text.splitlines():
+        if "libportaudio" not in ln.lower() or "=>" not in ln:
+            continue
+        rhs = ln.split("=>", 1)[1].strip().split()
+        if rhs and rhs[0].startswith("/"):
+            return rhs[0]
+    return None
+
+
+def _so_links_pulse(so: str) -> bool:
+    try:
+        return "libpulse" in _ldd(so).lower()
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def check_portaudio_link(R: Report) -> None:
+    R.section("PortAudio (library used by cores)")
+    recv = mscc_dir() / "sdrcore-recv"
+    if not recv.is_file():
+        R.warn("sdrcore-recv not present — skip ldd")
+        return
+    try:
+        text = _ldd(str(recv))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        R.warn(f"ldd failed: {e}")
+        return
+    pa_lines = [ln.strip() for ln in text.splitlines() if "portaudio" in ln.lower()]
+    if not pa_lines:
+        R.fail("ldd shows no libportaudio — rebuild/reinstall mscc?")
+        return
+    for ln in pa_lines:
+        R.info(ln)
+    joined = "\n".join(pa_lines)
+    if "not found" in joined.lower():
+        R.fail("libportaudio not found at runtime")
+        return
+    if "/usr/local/lib" in joined:
+        R.ok("linked against /usr/local (mscc-portaudio)")
+        return
+    # Ubuntu (and other distros): system PortAudio is OK if it has Pulse
+    # (VirtualA/B). Pi Trixie distro PA is often ALSA-only — still warn there.
+    so = _pa_so_from_ldd(joined)
+    if so and _so_links_pulse(so):
+        R.ok(f"distro PortAudio (Pulse-capable) at {so}")
+    else:
+        R.warn(
+            "PortAudio has no Pulse — digi VirtualA/B may be missing; "
+            "on Pi install mscc-portaudio"
+        )
+
+
+def list_pa_devices() -> Tuple[List[dict], Optional[str]]:
+    try:
+        import pyaudio  # type: ignore
+    except ImportError:
+        return [], (
+            "python3-pyaudio not installed "
+            "(sudo apt install -y python3-pyaudio) — cannot list PortAudio devices"
+        )
+
+    devices: List[dict] = []
+    # Quiet ALSA spam
+    try:
+        devnull = open(os.devnull, "w")
+        old_err = os.dup(2)
+        os.dup2(devnull.fileno(), 2)
+    except OSError:
+        old_err = None
+        devnull = None
+
+    try:
+        pa = pyaudio.PyAudio()
+        try:
+            n = pa.get_device_count()
+            for i in range(n):
+                try:
+                    info = pa.get_device_info_by_index(i)
+                except Exception:
+                    continue
+                name = str(info.get("name") or "")
+                try:
+                    api = pa.get_host_api_info_by_index(int(info["hostApi"]))
+                    api_name = str(api.get("name") or "?")
+                except Exception:
+                    api_name = "?"
+                devices.append(
+                    {
+                        "index": i,
+                        "name": name,
+                        "api": api_name,
+                        "in": int(info.get("maxInputChannels") or 0),
+                        "out": int(info.get("maxOutputChannels") or 0),
+                        "rate": float(info.get("defaultSampleRate") or 0),
+                    }
+                )
+        finally:
+            pa.terminate()
+    except Exception as e:
+        return [], f"PortAudio init failed: {e}"
+    finally:
+        if old_err is not None:
+            try:
+                os.dup2(old_err, 2)
+                os.close(old_err)
+            except OSError:
+                pass
+        if devnull is not None:
+            devnull.close()
+
+    return devices, None
+
+
+def score_match(want: str, name: str, api: str, *, for_output: bool, out_ch: int) -> int:
+    """Rough match similar to sdrcore digi scoring / strstr for operator."""
+    if not want or not name:
+        return -1
+    if for_output and out_ch < 1:
+        return -1
+    if for_output and (".monitor" in name or ".Monitor" in name):
+        return -1
+    if name == want:
+        score = 10000
+    else:
+        p = name.find(want)
+        if p < 0:
+            return -1
+        after = name[p + len(want) : p + len(want) + 1]
+        if after and after not in (" ", ":", "(", "."):
+            score = 2000
+        else:
+            score = 5000
+        score -= len(name)
+    if "Virtual" in want and "Pulse" in api:
+        score += 500
+    return score
+
+
+def best_match(
+    want: str,
+    devices: List[dict],
+    *,
+    want_out: Optional[bool],
+) -> Optional[dict]:
+    best = None
+    best_sc = -1
+    for d in devices:
+        if want_out is True and d["out"] < 1:
+            continue
+        if want_out is False and d["in"] < 1:
+            continue
+        sc = score_match(
+            want,
+            d["name"],
+            d["api"],
+            for_output=(want_out is True),
+            out_ch=d["out"],
+        )
+        if sc > best_sc:
+            best_sc = sc
+            best = d
+    return best
+
+
+def _fold(s: str) -> str:
+    """Letters and digits only, lower case (sdrcore fold_alnum)."""
+    return "".join(c.lower() for c in s if c.isalnum())
+
+
+def _folded_hit(nf: str, wf: str) -> int:
+    """sdrcore folded_hit: whole folded name, else the longest 20..10 char prefix."""
+    if not nf or not wf:
+        return 0
+    if wf in nf or nf in wf:
+        return 8
+    n = min(len(wf), 20)
+    while n >= 10:
+        if wf[:n] in nf:
+            return n
+        n -= 1
+    return 0
+
+
+def score_operator(want: str, d: dict, *, for_output: bool) -> int:
+    """Same scoring as sdrcore-recv score_operator_output / sdrcore-trans
+    score_operator_input (1.0.75), so the report shows the device the servers open:
+    Pulse preferred (no exclusive ALSA open of the headset), never Proficio /
+    Multus / Virtual, and for the mic never a '.monitor' (that is the speaker)."""
+    name = d["name"]
+    ch = d["out"] if for_output else d["in"]
+    if not want or not name or ch < 1:
+        return -1
+    if "Proficio" in name or "Multus" in name or "Virtual" in name:
+        return -1
+    if not for_output and ".monitor" in name.lower():
+        return -1
+    if name == want:
+        score = 8000
+    elif want in name:
+        score = 4000
+    else:
+        score = 0
+    hit = _folded_hit(_fold(name), _fold(want))
+    if hit:
+        score += 2000 + hit * 10
+    if score <= 0:
+        return -1
+    if "Pulse" in d["api"]:
+        score += 4000
+    elif "hw:" in name:
+        score -= 2500
+    return score
+
+
+def best_operator_match(want: str, devices: List[dict], *, want_out: bool) -> Optional[dict]:
+    best = None
+    best_sc = -1
+    for d in devices:   # first best wins, as in the servers
+        sc = score_operator(want, d, for_output=want_out)
+        if sc > best_sc:
+            best_sc = sc
+            best = d
+    return best
+
+
+def is_proficio_name(name: str) -> bool:
+    n = name.lower()
+    return "proficio" in n or "multus" in n
+
+
+def check_config_and_audio(R: Report) -> None:
+    R.section("Config ($HOME/.local/mscc)")
+    d = cfg_dir()
+    R.info(f"config dir: {d}")
+    if not d.is_dir():
+        R.fail(f"missing {d} — run MSCC Init")
+        return
+
+    keys = {
+        "operator-speaker.ini": "operator speaker",
+        "operator-microphone.ini": "operator mic",
+        "digital-speaker.ini": "digital speaker",
+        "digital-microphone.ini": "digital mic",
+        "comm-port.ini": "CAT / comm",
+        "mscc.ini": "mscc.ini",
+    }
+    values = {}
+    for fn, label in keys.items():
+        p = d / fn
+        if not p.is_file():
+            R.fail(f"missing {fn}")
+            values[fn] = None
+            continue
+        if fn == "comm-port.ini":
+            line = read_first_line(p) or ""
+            port, pin = parse_comm_port(line)
+            values[fn] = line
+            R.ok(f"{label}: COMM_PORT_NAME={port}  PIN={pin}")
+            R.info(f"  file: {p}")
+        elif fn == "mscc.ini":
+            text = read_text_file(p) or ""
+            kv = parse_mscc_ini(text)
+            values[fn] = kv
+            R.ok(
+                f"{label}: serial={kv.get('PROFICIO_SERIAL_NUMBER', '?')}  "
+                f"MSCC_IP={kv.get('MSCC_IP', '?')}  "
+                f"ports {kv.get('MSCC_PORT', '?')}/{kv.get('PROFICIO_DLL_PORT', '?')}"
+            )
+        else:
+            val = read_first_line(p)
+            values[fn] = val
+            if val:
+                R.ok(f"{label}: {val}")
+            else:
+                R.fail(f"{label}: empty file {p}")
+
+    R.section("PortAudio devices vs config")
+    devices, err = list_pa_devices()
+    if err:
+        R.warn(err)
+        R.info("Install python3-pyaudio to match sound devices here.")
+        return
+    if not devices:
+        R.fail("PortAudio reports zero devices")
+        return
+
+    # Count host APIs briefly
+    apis = sorted({d["api"] for d in devices})
+    R.info(f"PortAudio sees {len(devices)} devices; host APIs: {', '.join(apis)}")
+
+    # Show Proficio-looking devices
+    prof = [d for d in devices if is_proficio_name(d["name"])]
+    if prof:
+        for d in prof:
+            R.ok(
+                f"Proficio/Multus present: pa={d['index']} api={d['api']} "
+                f"in={d['in']} out={d['out']} name='{d['name']}'"
+            )
+    else:
+        R.warn("no PortAudio name containing Proficio/Multus (radio powered / USB?)")
+
+    def check_want(label: str, want: Optional[str], want_out: Optional[bool]) -> None:
+        if not want:
+            R.fail(f"{label}: no config name")
+            return
+        if label.lower().startswith("operator") and want_out is not None:
+            m = best_operator_match(want, devices, want_out=want_out)
+        else:
+            m = best_match(want, devices, want_out=want_out)
+        if m:
+            R.ok(
+                f"{label}: matched pa={m['index']} api={m['api']} "
+                f"in={m['in']} out={m['out']} rate={m['rate']:.0f} "
+                f"name='{m['name']}'"
+            )
+            if is_proficio_name(m["name"]) and "operator" in label.lower():
+                R.warn(
+                    f"{label}: matched Proficio/Multus — usually wrong for operator phones/mic"
+                )
+        else:
+            R.fail(f"{label}: no PortAudio device matches '{want}'")
+
+    check_want("Operator speaker", values.get("operator-speaker.ini"), True)
+    check_want("Operator mic", values.get("operator-microphone.ini"), False)
+    check_want("Digital speaker", values.get("digital-speaker.ini") or "VirtualA", True)
+    check_want(
+        "Digital mic", values.get("digital-microphone.ini") or "VirtualB.monitor", False
+    )
+
+def check_virtual_pulse(R: Report) -> None:
+    R.section("Digital sinks (Pulse/PipeWire)")
+    if not shutil_which("pactl"):
+        R.warn("pactl not found — cannot check VirtualA/B")
+        return
+    try:
+        r = subprocess.run(
+            ["pactl", "list", "short", "sinks"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        sinks = r.stdout
+    except (OSError, subprocess.TimeoutExpired) as e:
+        R.warn(f"pactl failed: {e}")
+        return
+    for name in ("VirtualA", "VirtualB"):
+        if re.search(rf"\b{name}\b", sinks):
+            R.ok(f"sink {name} present")
+        else:
+            R.fail(
+                f"sink {name} missing — run: systemctl --user enable --now mscc-virtual-audio"
+            )
+
+
+def shutil_which(cmd: str) -> Optional[str]:
+    from shutil import which
+
+    return which(cmd)
+
+
+def check_comm_port(R: Report) -> None:
+    R.section("CAT / serial")
+    line = read_first_line(cfg_dir() / "comm-port.ini")
+    if line is None:
+        R.fail("comm-port.ini missing")
+        return
+    port, pin = parse_comm_port(line)
+    if port.upper() == "PTY" or port == "0":
+        R.ok(f"CAT mode PTY (text only, no hardware PTT pins)  PIN={pin}")
+        return
+    path = Path(port)
+    if not path.is_absolute():
+        # allow bare tnt0
+        if not port.startswith("/"):
+            path = Path("/dev") / port
+    if path.exists():
+        R.ok(f"device exists: {path}  PIN={pin}")
+        try:
+            st = path.stat()
+            mode = oct(st.st_mode & 0o777)
+            R.info(f"  mode={mode}")
+        except OSError:
+            pass
+        # writable check (non-destructive)
+        if os.access(path, os.R_OK | os.W_OK):
+            R.ok(f"read/write access OK for {path}")
+        else:
+            R.warn(
+                f"no r/w access to {path} — add user to dialout and re-login"
+            )
+    else:
+        R.fail(f"device missing: {path} (tty0tty loaded? reboot after headers install?)")
+
+
+def check_proficio_usb(R: Report) -> None:
+    R.section("Proficio USB (control 16c0:05dc)")
+    base = Path("/sys/bus/usb/devices")
+    found = False
+    if base.is_dir():
+        try:
+            for entry in base.iterdir():
+                try:
+                    v = (entry / "idVendor").read_text().strip()
+                    p = (entry / "idProduct").read_text().strip()
+                except OSError:
+                    continue
+                if v.lower() == "16c0" and p.lower() == "05dc":
+                    found = True
+                    sn = "?"
+                    try:
+                        sn = (entry / "serial").read_text().strip()
+                    except OSError:
+                        pass
+                    R.ok(f"USB control device present  serial={sn}")
+                    break
+        except OSError:
+            pass
+    if not found:
+        R.warn("Proficio control USB not seen (power / cable / udev?)")
+
+
+# ---------------------------------------------------------------------------
+# Versions (2026-11-19, Stew's request). Self-contained block: it needs only the
+# Report class (section / ok / warn / info), so it can be pasted into the Ubuntu
+# copy as is. Never adds a FAIL and never stops the report.
+#   - packages: dpkg-query
+#   - servers: the "MSCC-VERSION <name> <x.y>" text inside each program file
+#     (ms-sdr 3.214, recv 3.157, trans 3.163 and later). The programs are never
+#     run: a second ms-sdr would wipe its log and user_controls.ini.
+#   - firmware: file names under /usr/share/mscc/firmware
+#   - newest GitHub release: one HTTPS request, 4 s timeout; offline = one line
+# ---------------------------------------------------------------------------
+import json as _v_json
+import urllib.request as _v_urlreq
+
+_V_REPO_API = "https://api.github.com/repos/w4mmp-ron/mscc-station/releases/latest"
+_V_PACKAGES = ("mscc", "mscc-av", "mscc-avalonia")
+_V_SERVERS = ("ms-sdr", "sdrcore-recv", "sdrcore-trans")
+_V_FW_DIR = Path("/usr/share/mscc/firmware")
+
+
+def _v_run(cmd: List[str], timeout: float = 5.0) -> Tuple[int, str]:
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, p.stdout.strip()
+    except Exception:
+        return -1, ""
+
+
+def _v_dpkg_version(pkg: str) -> Optional[str]:
+    rc, out = _v_run(["dpkg-query", "-W", "-f=${Status}|${Version}", pkg])
+    if rc != 0 or "|" not in out:
+        return None
+    status, ver = out.split("|", 1)
+    return ver if status.endswith(" installed") else None
+
+
+def _v_newer(a: str, b: str) -> bool:
+    """True if version b is newer than a (dpkg rules)."""
+    rc, _ = _v_run(["dpkg", "--compare-versions", b, "gt", a])
+    return rc == 0
+
+
+def _v_server_version(path: Path) -> Optional[str]:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    m = re.search(rb"MSCC-VERSION [a-z-]+ (\d+\.\d+)", data)
+    return m.group(1).decode() if m else None
+
+
+def _v_github_latest() -> Tuple[Optional[str], List[str], str]:
+    """(tag, asset names, error text). Never raises."""
+    try:
+        req = _v_urlreq.Request(_V_REPO_API, headers={"User-Agent": "mscc-status",
+                                                      "Accept": "application/vnd.github+json"})
+        with _v_urlreq.urlopen(req, timeout=4) as r:
+            js = _v_json.loads(r.read().decode("utf-8", "replace"))
+        return js.get("tag_name"), [a.get("name", "") for a in js.get("assets", [])], ""
+    except Exception as e:
+        return None, [], str(e) or e.__class__.__name__
+
+
+def check_versions(R: Report) -> None:
+    try:
+        _check_versions(R)
+    except Exception as e:   # the report must never fail because of this section
+        R.info(f"Versions: could not be read ({e})")
+
+
+def _check_versions(R: Report) -> None:
+    R.section("Versions")
+    rc, arch = _v_run(["dpkg", "--print-architecture"])
+    arch = arch if rc == 0 and arch else "arm64"
+    installed = {p: _v_dpkg_version(p) for p in _V_PACKAGES}
+    for p in _V_PACKAGES:
+        R.info(f"{p}: {installed[p] or 'not installed'}")
+
+    d = mscc_dir()
+    for s in _V_SERVERS:
+        f = d / s
+        if not f.is_file():
+            R.info(f"{s}: not found in {d}")
+            continue
+        v = _v_server_version(f)
+        R.info(f"{s}: {v}" if v else f"{s}: no version tag (built before 2026-11-19)")
+
+    if _V_FW_DIR.is_dir():
+        names = []
+        for sub in sorted(_V_FW_DIR.iterdir()):
+            if not sub.is_dir():
+                continue
+            files = sorted(x.name for x in sub.iterdir() if x.is_file())
+            if sub.name == "black-pill":
+                files = [x for x in files if x.endswith("-app.bin") and "boot" not in x]
+            elif sub.name == "keyer":
+                files = [x for x in files if "-app-" in x]
+            else:
+                files = [x for x in files if x.endswith(".cyacd")]
+            names += files
+        R.info("firmware:" + ("" if names else " none"))
+        for n in names:
+            R.info(f"  {n}")
+    else:
+        R.info(f"firmware: {_V_FW_DIR} not found")
+
+    tag, assets, err = _v_github_latest()
+    if tag is None:
+        R.info(f"GitHub: no answer ({err}); versions above not compared")
+        return
+    R.info(f"GitHub newest release: {tag}")
+    for p in _V_PACKAGES:
+        have = installed[p]
+        if have is None:
+            continue
+        rx = re.compile(r"^" + re.escape(p) + r"_([0-9][^_]*)_" + re.escape(arch) + r"\.deb$")
+        rel = [m.group(1) for m in (rx.match(a) for a in assets) if m]
+        if not rel:
+            R.info(f"{p} {have}: not attached to {tag} (an unchanged package can be on an older release)")
+        elif _v_newer(have, rel[0]):
+            R.warn(f"{p} {have}: newer available ({rel[0]} in {tag})")
+        else:
+            R.ok(f"{p} {have}: up to date")
+# --------------------------- end of Versions block ---------------------------
+
+
+def summary(R: Report) -> str:
+    if R.fails:
+        return f"MSCC status: {R.fails} FAIL, {R.warns} WARN — see details"
+    if R.warns:
+        return f"MSCC status: OK with {R.warns} WARN"
+    return "MSCC status: OK"
+
+
+def main() -> int:
+    R = Report()
+    R.lines.append(f"MSCC status report — {home()}")
+    check_versions(R)       # 2026-11-19: Versions block above
+    check_processes(R)
+    check_binaries(R)
+    check_portaudio_link(R)
+    check_config_and_audio(R)
+    check_virtual_pulse(R)
+    check_comm_port(R)
+    check_proficio_usb(R)
+    R.section("Summary")
+    R.lines.append(f"  {summary(R)}")
+    R.lines.append(
+        f"  FAIL={R.fails}  WARN={R.warns}  "
+        f"(exit {'1' if R.fails else '0'})"
+    )
+    print("\n".join(R.lines))
+    # Optional one-line for notify: print to stderr if MSCC_STATUS_SUMMARY=1
+    if os.environ.get("MSCC_STATUS_SUMMARY") == "1":
+        print(summary(R), file=sys.stderr)
+    return 1 if R.fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,67 @@
+Ref,Qty,Value,Package,Manufacturer part,LCSC,Notes
+U1,1,5 V LDO 250 mA low Iq,SOT-23A,MCP1703T-5002E/CB,C50754,Pin 1 GND 2 VOUT 3 VIN; 16 V max in; about 2 uA quiescent
+U2,1,PIC16F18326,PDIP-14,PIC16F18326-I/P,C645826,In a DIP-14 socket (pick in EasyEDA)
+U3,1,ESD 2-line,SOT-143B,"PRTR5V0U2X,215",C12333,Pin 1 GND 2 I/O1 3 I/O2 4 VCC
+U4,1,PhotoMOS Form A (KEY),SOP-4,VO1400AEFTR,C142551,60 V 100 mA; LED 5 mA max to turn on
+U5,1,PhotoMOS Form A (PTT),SOP-4,VO1400AEFTR,C142551,PTT / amp on the KEY OUT ring (Ron 2026-11-05: fitted)
+U6,1,LM386 audio amp,PDIP-8,LM386N-3/NOPB,C139428,On switched 5 V (AMP_VCC); DIP-8 (Ron 2026-11-19); -3 = same as -1 at 4-12 V; LM386N-1 from any vendor also fits; not -4 (5 V min)
+U7,1,PhotoMOS Form A (sidetone path),SOP-4,VO1400AEFTR,C142551,As Rev 2 U6
+U8,1,PhotoMOS Form B normally closed (RX path),SOP-4,CPC1117NTR,C150424,Replaces Rev 2 U7; 60 V 150 mA; opens at 1 mA LED current
+Q1,1,P-FET reverse-battery protection,SOT-23,AO3401A,C15127,-30 V; Vgs +/-12 V; JLC basic; one LCSC listing says not for new designs - check stock
+Q2,1,P-FET LM386 power switch,SOT-23,AO3401A,C15127,
+D1 D2,2,1.8 V zener,SOD-123,DDZ9678-7,C150464,As Rev 2; same spec MMSZ4678T1G (C36599) if out of stock; no through-hole 1.8 V zener at LCSC
+J1,1,2-pin header (9 V battery),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,To a 9 V snap clip with leads (e.g. LCSC C70375); cut 2 pins from the 1x40 strip; footprint HDR-TH_2P-P2.54
+J2,1,2-pin header (power switch),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,Panel toggle or slide switch; cut 2 pins from the 1x40 strip; footprint HDR-TH_2P-P2.54
+J3,1,3.5 mm stereo jack (PADDLE),TH R/A,SJ1-3535NG,C4991610,Tip / Ring / Sleeve to symbol pins (check)
+J4,1,3.5 mm stereo jack (KEY OUT),TH R/A,SJ1-3535NG,C4991610,Tip key / Ring PTT / Sleeve common (isolated)
+J5,1,2-pin header (FN button),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,Panel momentary push button; cut 2 pins from the 1x40 strip; footprint HDR-TH_2P-P2.54
+J6,1,3-pin header (SPEED pot),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,Panel pot 100k linear (5-60 wpm); cut 3 pins from the 1x40 strip; footprint HDR-TH_3P-P2.54
+J7,1,2-pin header (status LED),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,Panel LED (any colour; 1k series on board); cut 2 pins from the 1x40 strip; footprint HDR-TH_2P-P2.54
+J8,1,6-pin header (ICSP),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,As Rev 2 J3 (PICkit); cut 6 pins from the 1x40 strip; footprint HDR-TH_6P-P2.54
+J9,1,3-pin header (VOLUME pot),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,Panel pot 10k audio taper (Rev 2 RP1); cut 3 pins from the 1x40 strip; footprint HDR-TH_3P-P2.54
+J10,1,3.5 mm jack (PHONES),TH,SJ1-3533NG,C4992459,As Rev 2 J5
+J11,1,3.5 mm jack (RIG AUDIO IN),TH,SJ1-3533NG,C4992459,As Rev 2 J6
+J12,1,2-pin header (AUDIO_OUT; optional),2.54 mm,"2.54-1*40P (straight, break-apart)",C2337,As Rev 2; cut 2 pins from the 1x40 strip; footprint HDR-TH_2P-P2.54
+L1,1,1 mH,Axial TH D5 x 12 mm,AL0512-102K-LF,C2943380,Sidetone filter; colour-band axial 250 mA 7.5 ohm; footprint axial for a 12 mm body (15.24 mm lead spacing) or stood upright
+R1,1,100k,1206,1206W4F1003T5E,C17900,Q1 gate to GND
+R2,1,1M,1206,1206W4F1004T5E,C17927,Battery divider top
+R3,1,470k,1206,1206W4F4703T5E,C17997,Battery divider bottom
+R4,1,10k,1206,1206W4F1002T5E,C17902,FN pull-up
+R5,1,1k,1206,1206W4F1001T5E,C4410,FN series (protects VPP)
+R6,1,1k,1206,1206W4F1001T5E,C4410,Status LED
+R7,1,100R,1206,1206W4F1000T5E,C17901,Q2 gate series
+R8,1,100k,1206,1206W4F1003T5E,C17900,Q2 gate pull-up (amp off)
+R9,1,1k,1206,1206W4F1001T5E,C4410,Paddle A series
+R10,1,1k,1206,1206W4F1001T5E,C4410,Paddle B series
+R11,1,10k,1206,1206W4F1002T5E,C17902,Paddle A pull-up
+R12,1,10k,1206,1206W4F1002T5E,C17902,Paddle B pull-up
+R13,1,560R,1206,1206W4F5600T5E,C17994,KEY photoMOS LED
+R14,1,560R,1206,1206W4F5600T5E,C17994,PTT photoMOS LED
+R15,1,1k5,1206,1206W4F1501T5E,C26030,Sidetone filter (Rev 2 R3)
+R16,1,1k5,1206,1206W4F1501T5E,C26030,Sidetone filter (Rev 2 R4)
+R17,1,1k5,1206,1206W4F1501T5E,C26030,Sidetone filter (Rev 2 R5)
+R18,1,680R,1206,1206W4F6800T5E,C17975,LM386 gain (Rev 2 R6)
+R19,1,10R,1206,1206W4F100JT5E,C17903,Zobel (Rev 2 R7)
+R20,1,1k2,1206,1206W4F1201T5E,C17891,Sidetone switch LED (Rev 2 R2)
+R21,1,1k2,1206,1206W4F1201T5E,C17891,RX switch LED (Rev 2 R8)
+C1,1,1 uF,1206,CL31B105KBHNNNE,C1848,LDO input
+C2,1,1 uF,1206,CL31B105KBHNNNE,C1848,LDO output (datasheet minimum)
+C3,1,10 uF,1206,CL31A106KBHNNNE,C13585,5 V bulk
+C4,1,100 nF,1206,CL31B104KBCNNNC,C24497,Battery sense
+C5,1,100 nF,1206,CL31B104KBCNNNC,C24497,PIC VDD
+C6,1,100 nF,1206,CL31B104KBCNNNC,C24497,Speed pot
+C7,1,1 nF,1206,1206CG102J500NT,C1885,Paddle A RF filter
+C8,1,1 nF,1206,1206CG102J500NT,C1885,Paddle B RF filter
+C9,1,100 nF,1206,CL31B104KBCNNNC,C24497,Sidetone filter (Rev 2 C14)
+C10,1,100 nF,1206,CL31B104KBCNNNC,C24497,Sidetone filter (Rev 2 C15)
+C11,1,100 nF,1206,CL31B104KBCNNNC,C24497,Sidetone filter (Rev 2 C16)
+C12,1,470 nF,1206,TCC1206X7R474K101FT,C282871,Sidetone filter (Rev 2 C18)
+C13,1,10 nF,1206,1206B103K500NT,C1846,Coupling to volume pot (Rev 2 C17)
+C14,1,10 nF,1206,1206B103K500NT,C1846,Volume wiper (Rev 2 C20)
+C15,1,10 uF,1206,CL31A106KBHNNNE,C13585,LM386 gain (Rev 2 C12); ceramic now, no polarity
+C16,1,100 nF,1206,CL31B104KBCNNNC,C24497,LM386 bypass (Rev 2 C21)
+C17,1,100 nF,1206,CL31B104KBCNNNC,C24497,LM386 supply (Rev 2 C13)
+C18,1,47 uF 35 V,Radial TH D5 x 11 mm P2.0,35YXJ47M5X11,C88761,NEW: switched amp rail bulk; Rubycon; footprint CAP-TH_BD5.0-P2.00
+C19,1,100 nF,1206,CL31B104KBCNNNC,C24497,Zobel (Rev 2 C22)
+C20,1,220 uF 25 V,Radial TH D6.3 x 11 mm P2.5,25YXJ220M6.3X11,C88729,Output coupling (Rev 2 C19); Rubycon; footprint CAP-TH_BD6.3-P2.50
+C21,1,10 nF,1206,1206B103K500NT,C1846,Output (Rev 2 C23)

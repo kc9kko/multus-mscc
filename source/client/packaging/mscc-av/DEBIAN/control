@@ -1,0 +1,21 @@
+Package: mscc-av
+Version: 1.8.0-5
+Section: hamradio
+Priority: optional
+Architecture: arm64
+Maintainer: Multus SDR / MSCC Linux <local@localhost>
+Depends: libc6, libx11-6, libice6, libsm6, libfontconfig1, libxrandr2, libgl1 | libgl1-mesa-glx, ca-certificates
+Recommends: mscc
+Conflicts: mscc-avalonia
+Replaces: mscc-avalonia
+Provides: mscc-avalonia
+Homepage: https://local/mscc
+Description: MSCC-AV connect-only client for Multus / Proficio
+ Graphical MSCC client for Raspberry Pi OS 64-bit (linux-arm64).
+ Connects to ms-sdr; with Launch checked (Host 127.0.0.1) it starts and stops the local MSCC servers.
+ Includes CQ keyer memory, Remote Audio, QRP/AMP/TX IQ cal dialogs, legacy external keyer,
+ and TX IQ cal frequencies matching ms-sdr iq_calibration_freqs.
+ .
+ Menu: MSCC-AV (same MSCC menu as Start / Stop / Init).
+ Installs under /opt/mscc-av; launcher /usr/bin/mscc-av.
+ Client sticky settings: ~/.config/MSCC-AV/mscc-av.ini

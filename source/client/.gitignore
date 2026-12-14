@@ -1,0 +1,11 @@
+# Build output (test packages go to testing/arm64 or testing/amd64)
+publish/
+*.deb
+bin/
+obj/
+# ...but the package's launcher script is source, not build output
+!packaging/mscc-av/usr/bin/
+!packaging/mscc-av/usr/share/mscc-av/bin/
+!packaging/mscc-av/usr/share/mscc-av/bin/mscc-av-remote-audio.sh
+# Actual Installer payload (stage-mscc-av-installer.ps1)
+installer-stage/

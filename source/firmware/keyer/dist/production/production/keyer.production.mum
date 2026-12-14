@@ -1,0 +1,8 @@
+
+Memory Summary:
+    Program space        used  1714h (  5908) of  4000h words   ( 36.1%)
+    Data space           used   1B0h (   432) of   800h bytes   ( 21.1%)
+    EEPROM space         used    D6h (   214) of   100h bytes   ( 83.6%)
+    Configuration bits   used     4h (     4) of     4h words   (100.0%)
+    ID Location space    used     4h (     4) of     4h bytes   (100.0%)
+

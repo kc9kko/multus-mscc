@@ -1,0 +1,289 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MSCC.Avalonia.ViewModels"
+        xmlns:ctrl="using:MSCC.Avalonia.Controls"
+        x:Class="MSCC.Avalonia.Views.SkinEditorWindow"
+        x:DataType="vm:SkinEditorViewModel"
+        Title="Create Skin"
+        Width="900" Height="540"
+        MinWidth="820" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/mscc-ui.png"
+        Background="{DynamicResource UiWindowBackgroundBrush}"
+        Foreground="{DynamicResource UiFaceTextBrush}">
+
+  <Window.Resources>
+    <ControlTheme x:Key="HsbTrackButton" TargetType="RepeatButton">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent" MinHeight="20"/>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+    <ControlTheme x:Key="HsbThumbTheme" TargetType="Thumb">
+      <Setter Property="Width" Value="4"/>
+      <Setter Property="Height" Value="20"/>
+      <Setter Property="MinWidth" Value="4"/>
+      <Setter Property="MinHeight" Value="20"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Width="4" Height="20" Background="White" BorderBrush="Black" BorderThickness="1"/>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+    <ControlTheme x:Key="HsbSliderTheme" TargetType="Slider">
+      <Setter Property="Height" Value="22"/>
+      <Setter Property="MinHeight" Value="22"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid MinHeight="22" VerticalAlignment="Center" Background="Transparent">
+            <Border Height="14"
+                    VerticalAlignment="Center"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{DynamicResource UiSliderTrackBorderBrush}"
+                    BorderThickness="1"/>
+            <Track Name="PART_Track"
+                   Minimum="{TemplateBinding Minimum}"
+                   Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}"
+                   Orientation="Horizontal"
+                   VerticalAlignment="Center">
+              <Track.DecreaseButton>
+                <RepeatButton Theme="{StaticResource HsbTrackButton}" Focusable="False"/>
+              </Track.DecreaseButton>
+              <Track.IncreaseButton>
+                <RepeatButton Theme="{StaticResource HsbTrackButton}" Focusable="False"/>
+              </Track.IncreaseButton>
+              <Thumb Theme="{StaticResource HsbThumbTheme}"/>
+            </Track>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="TextBox.hsb">
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Padding" Value="3,1"/>
+      <Setter Property="MinHeight" Value="22"/>
+      <Setter Property="Height" Value="22"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="CornerRadius" Value="2"/>
+    </Style>
+    <Style Selector="TextBox.hsb.bad">
+      <Setter Property="BorderBrush" Value="#FFFF4040"/>
+    </Style>
+    <Style Selector="TextBlock.contrast.low">
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceWarnTextBrush}"/>
+    </Style>
+  </Window.Styles>
+
+  <Panel>
+    <Border Background="{DynamicResource UiFaceBaseBrush}" IsHitTestVisible="False"/>
+    <Border Background="{DynamicResource UiFaceSheenBrush}" IsHitTestVisible="False"/>
+    <Border Background="{DynamicResource UiFaceVignetteBrush}" IsHitTestVisible="False"/>
+
+    <Grid Margin="6" RowDefinitions="Auto,*,Auto">
+      <TextBlock Text="CREATE SKIN" Classes="mscc-face-heading" FontSize="14" Margin="0,0,0,4"/>
+
+      <Grid Grid.Row="1" ColumnDefinitions="130,*,260">
+        <StackPanel Spacing="4" Margin="0,0,8,0">
+          <TextBlock Text="EDIT" Classes="mscc-face-heading" FontSize="12" Margin="0,0,0,2"/>
+          <Button Content="Skin" Classes="mscc-bar" Height="28"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Command="{Binding PickEditCommand}" CommandParameter="Skin"
+                  Classes.mscc-selected="{Binding EditingSkin}"/>
+          <Button Content="Text" Classes="mscc-bar" Height="28"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Command="{Binding PickEditCommand}" CommandParameter="Text"
+                  Classes.mscc-selected="{Binding EditingText}"/>
+          <Button Content="Buttons" Classes="mscc-bar" Height="28"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Command="{Binding PickEditCommand}" CommandParameter="Buttons"
+                  Classes.mscc-selected="{Binding EditingButtons}"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Column="1" Margin="0,0,8,0"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="8">
+            <StackPanel Spacing="2">
+              <TextBlock Text="1. Pick a Hue" FontSize="11" Foreground="{DynamicResource UiFaceTextBrush}"/>
+              <Grid ColumnDefinitions="Auto,*">
+                <TextBox x:Name="HueBox" Classes="hsb" Width="46" Tag="hue"/>
+                <Slider Grid.Column="1" Margin="8,0,0,0" MinWidth="200"
+                        HorizontalAlignment="Stretch"
+                        Minimum="0" Maximum="360" SmallChange="1" LargeChange="10"
+                        Theme="{StaticResource HsbSliderTheme}"
+                        Background="{Binding HueBarBrush}"
+                        Value="{Binding Hue}"
+                        ctrl:SliderWheel.OneStepPerNotch="True"/>
+              </Grid>
+            </StackPanel>
+            <StackPanel Spacing="2">
+              <TextBlock Text="2. Pick a Saturation" FontSize="11" Foreground="{DynamicResource UiFaceTextBrush}"/>
+              <Grid ColumnDefinitions="Auto,*">
+                <TextBox x:Name="SatBox" Classes="hsb" Width="46"/>
+                <Slider Grid.Column="1" Margin="8,0,0,0" MinWidth="200"
+                        HorizontalAlignment="Stretch"
+                        Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                        Theme="{StaticResource HsbSliderTheme}"
+                        Background="{Binding SatBarBrush}"
+                        Value="{Binding Sat}"
+                        ctrl:SliderWheel.OneStepPerNotch="True"/>
+              </Grid>
+            </StackPanel>
+            <StackPanel Spacing="2">
+              <TextBlock Text="3. Pick a Brightness" FontSize="11" Foreground="{DynamicResource UiFaceTextBrush}"/>
+              <Grid ColumnDefinitions="Auto,*">
+                <TextBox x:Name="BriBox" Classes="hsb" Width="46"/>
+                <Slider Grid.Column="1" Margin="8,0,0,0" MinWidth="200"
+                        HorizontalAlignment="Stretch"
+                        Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                        Theme="{StaticResource HsbSliderTheme}"
+                        Background="{Binding ValBarBrush}"
+                        Value="{Binding Bri}"
+                        ctrl:SliderWheel.OneStepPerNotch="True"/>
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="HEX" FontSize="11" Width="36" VerticalAlignment="Center"
+                         Foreground="{DynamicResource UiFaceTextBrush}"/>
+              <TextBox x:Name="HexBox" Classes="hsb" Width="90"
+                       Classes.bad="{Binding HexInvalid}"
+                       HorizontalContentAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal"
+                        ToolTip.Tip="Saved with this skin. The main window changes when you save or pick the skin.">
+              <TextBlock Text="BACKLIGHT" FontSize="9"
+                         Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                         Width="70" VerticalAlignment="Center"/>
+              <Slider Classes="mscc-physical" Width="160"
+                      Minimum="20" Maximum="100"
+                      SmallChange="5" LargeChange="10"
+                      IsSnapToTickEnabled="True" TickFrequency="5"
+                      Value="{Binding BacklightPercent}"/>
+              <Border Background="{DynamicResource UiValueBoxBrush}"
+                      BorderBrush="{DynamicResource UiValueBoxBorderBrush}"
+                      BorderThickness="1" Padding="3,1" MinWidth="40" Margin="5,0,0,0"
+                      VerticalAlignment="Center">
+                <TextBlock Text="{Binding BacklightPercent, StringFormat={}{0}%}"
+                           FontSize="11" FontWeight="Bold"
+                           Foreground="{DynamicResource UiFaceTextBrush}"
+                           HorizontalAlignment="Center"/>
+              </Border>
+            </StackPanel>
+
+            <TextBlock Text="{Binding ContrastLine}"
+                       Classes="contrast"
+                       Classes.low="{Binding ContrastLow}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource UiFaceTextBrush}"/>
+          </StackPanel>
+        </ScrollViewer>
+
+        <Border x:Name="PreviewHost" Grid.Column="2"
+                CornerRadius="4" ClipToBounds="True"
+                BorderBrush="{DynamicResource UiFaceEtchDarkBrush}"
+                BorderThickness="1"
+                BoxShadow="{DynamicResource UiFaceEtchShadows}">
+          <Panel>
+            <Border Background="{DynamicResource UiFaceBaseBrush}" IsHitTestVisible="False"/>
+            <Border Background="{DynamicResource UiFaceSheenBrush}" IsHitTestVisible="False"/>
+            <Border Background="{DynamicResource UiFaceVignetteBrush}" IsHitTestVisible="False"/>
+            <StackPanel Margin="10" Spacing="8" VerticalAlignment="Top">
+              <TextBlock Text="SAMPLE" Classes="mscc-face-heading" FontSize="13"/>
+              <TextBlock Text="Sample body text" FontSize="12"
+                         Foreground="{DynamicResource UiFaceTextBrush}"/>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Normal" Classes="mscc-bar" Height="26" Padding="8,0" IsHitTestVisible="False"/>
+                <Button Content="Selected" Classes="mscc-bar mscc-selected" Height="26" Padding="8,0" IsHitTestVisible="False"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <Slider Classes="mscc-physical" Width="150" IsHitTestVisible="False"
+                        Minimum="0" Maximum="100" Value="60"/>
+                <Border Background="{DynamicResource UiValueBoxBrush}"
+                        BorderBrush="{DynamicResource UiValueBoxBorderBrush}"
+                        BorderThickness="1" Padding="3,1" MinWidth="36" Margin="5,0,0,0"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="60" FontSize="11" FontWeight="Bold"
+                             Foreground="{DynamicResource UiFaceTextBrush}"
+                             HorizontalAlignment="Center"/>
+                </Border>
+              </StackPanel>
+              <CheckBox Content="Checked" IsChecked="True"
+                        Foreground="{DynamicResource UiFaceTextBrush}"/>
+              <CheckBox Content="Clear" IsChecked="False"
+                        Foreground="{DynamicResource UiFaceTextBrush}"/>
+              <Border Width="150" Height="56" HorizontalAlignment="Left"
+                      Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+                <Grid>
+                  <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2"/>
+                  <Border Background="Black" CornerRadius="2" IsHitTestVisible="False"
+                          Opacity="{Binding BacklightDimOpacity}"/>
+                  <StackPanel Margin="4,2,4,0" VerticalAlignment="Center">
+                    <TextBlock Text="VFO A" FontSize="9" Foreground="{DynamicResource UiVfoLabelBrush}"/>
+                    <TextBlock Text="14.074.000" FontSize="20" FontWeight="Bold"
+                               FontFamily="Consolas, Courier New, monospace"
+                               Foreground="{DynamicResource UiVfoDigitBrush}"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <Border Width="150" Height="80" HorizontalAlignment="Left"
+                      Background="{DynamicResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+                <Grid>
+                  <Border Background="{DynamicResource UiVfoLcdBrush}" CornerRadius="2"/>
+                  <Border Background="Black" CornerRadius="2" IsHitTestVisible="False"
+                          Opacity="{Binding BacklightDimOpacity}"/>
+                  <Canvas Margin="4,2">
+                    <Path Stroke="{DynamicResource UiVfoDigitBrush}" StrokeThickness="1.2"
+                          Data="M 8,58 A 58,58 0 0 1 134,58"/>
+                    <Path Stroke="{DynamicResource UiVfoDigitBrush}" StrokeThickness="1"
+                          Data="M 18,52 L 22,46 M 40,32 L 44,26 M 71,24 L 71,18 M 102,32 L 106,26 M 124,52 L 128,46"/>
+                    <Path Stroke="{DynamicResource UiVfoDigitBrush}" StrokeThickness="2"
+                          StrokeLineCap="Round"
+                          Data="M 71,58 L 104,34"/>
+                    <TextBlock Text="S-METER" FontSize="9" Canvas.Left="48" Canvas.Top="60"
+                               Foreground="{DynamicResource UiVfoLabelBrush}"/>
+                  </Canvas>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Panel>
+        </Border>
+      </Grid>
+
+      <Grid Grid.Row="2" Margin="0,6,0,0" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto">
+        <TextBlock x:Name="StatusLine"
+                   Foreground="{DynamicResource UiFaceMutedTextBrush}"
+                   FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Left"
+                   MaxWidth="420"
+                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+        <TextBlock Grid.Column="1" Text="Name" FontSize="11" Margin="8,0,6,0"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource UiFaceTextBrush}"/>
+        <TextBox Grid.Column="2" Classes="hsb" Width="160" MaxLength="32"
+                 HorizontalContentAlignment="Left" Padding="6,1"
+                 Text="{Binding NameText}"/>
+        <Button Grid.Column="3" Content="Save As" Classes="mscc-bar mscc-nobar" Height="26"
+                Margin="8,0,0,0" Padding="10,0"
+                Command="{Binding SaveAsCommand}"/>
+        <Button Grid.Column="4" Content="Apply" Classes="mscc-bar mscc-nobar" Height="26"
+                Margin="6,0,0,0" Padding="10,0"
+                Command="{Binding ApplyCommand}"/>
+        <Button Grid.Column="5" Content="Close" Classes="mscc-bar mscc-nobar" Height="26"
+                Margin="6,0,0,0" Padding="10,0"
+                Click="Close_OnClick"/>
+      </Grid>
+    </Grid>
+  </Panel>
+</Window>

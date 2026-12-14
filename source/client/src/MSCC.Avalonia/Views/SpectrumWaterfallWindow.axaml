@@ -1,0 +1,345 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MSCC.Avalonia.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        x:Class="MSCC.Avalonia.Views.SpectrumWaterfallWindow"
+        x:DataType="vm:SpectrumWaterfallViewModel"
+        Title="Spectrum / Waterfall Controls (S/W)"
+        Width="500" Height="700"
+        MinWidth="460" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource UiWindowBackgroundBrush}"
+        Foreground="{DynamicResource UiFaceTextBrush}"
+        Icon="/Assets/mscc-ui.png">
+
+  <Design.DataContext>
+    <vm:SpectrumWaterfallViewModel />
+  </Design.DataContext>
+
+  <!-- Styles for compact WPF-like color columns (no scroll when height fits items) -->
+  <Window.Styles>
+    <Style Selector="ListBox.sw-color">
+      <Setter Property="Width" Value="58"/>
+      <Setter Property="Height" Value="124"/>
+      <Setter Property="FontSize" Value="9"/>
+      <Setter Property="Background" Value="#111111"/>
+      <Setter Property="BorderBrush" Value="#555555"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+    <Style Selector="ListBox.sw-color ListBoxItem">
+      <Setter Property="Padding" Value="4,1"/>
+      <Setter Property="MinHeight" Value="16"/>
+      <Setter Property="FontSize" Value="9"/>
+      <Setter Property="Background" Value="#111111"/>
+      <Setter Property="Foreground" Value="#F2F2F2"/>
+    </Style>
+    <Style Selector="ListBox.sw-color ListBoxItem:selected">
+      <Setter Property="Background" Value="#2E5A88"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="ListBox.sw-palette">
+      <Setter Property="Width" Value="100"/>
+      <Setter Property="Height" Value="80"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Background" Value="#111111"/>
+      <Setter Property="BorderBrush" Value="#555555"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+    <Style Selector="ListBox.sw-palette ListBoxItem">
+      <Setter Property="Padding" Value="4,2"/>
+      <Setter Property="MinHeight" Value="18"/>
+      <Setter Property="Background" Value="#111111"/>
+      <Setter Property="Foreground" Value="#F2F2F2"/>
+    </Style>
+    <Style Selector="ListBox.sw-palette ListBoxItem:selected">
+      <Setter Property="Background" Value="#2E5A88"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource UiWellFillBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UiFaceTextBrush}"/>
+    </Style>
+  </Window.Styles>
+
+  <Panel>
+    <!-- Faceplate sits behind the controls. No texture (Low CPU). -->
+    <Border Background="{DynamicResource UiFaceBaseBrush}" IsHitTestVisible="False"/>
+    <Border Background="{DynamicResource UiFaceSheenBrush}" IsHitTestVisible="False"/>
+    <Border Background="{DynamicResource UiFaceVignetteBrush}" IsHitTestVisible="False"/>
+
+  <Grid Margin="6" RowDefinitions="Auto,*,Auto">
+    <StackPanel Grid.Row="0" Spacing="2" Margin="0,0,0,4">
+      <TextBlock Text="SPECTRUM / WATERFALL CONTROLS"
+                 Classes="mscc-face-heading" FontSize="14"/>
+      <TextBlock Text="To keep these colors with a skin, use Save to Skin on Settings."
+                 FontSize="10" TextWrapping="Wrap"
+                 Foreground="{DynamicResource UiFaceTextBrush}"/>
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="3">
+
+        <!-- ========== SPECTRUM (upper block — WPF layout) ========== -->
+        <Border Background="{DynamicResource UiWellFillBrush}" BorderBrush="{DynamicResource UiCardBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="6">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Spectrum" FontWeight="SemiBold" Foreground="{DynamicResource UiFaceTextBrush}"/>
+
+            <!-- FILL | BACKGROUND | LINE — compact WPF columns -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel>
+                <TextBlock Text="FILL" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" Margin="0,0,0,2"
+                           ToolTip.Tip="Under-curve fill. SCOPE = line only (oscilloscope)."/>
+                <ListBox Classes="sw-color"
+                         ItemsSource="{Binding SpectrumFillNames}"
+                         SelectedItem="{Binding SelectedSpectrumFill}"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="BACKGROUND" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" Margin="0,0,0,2"
+                           ToolTip.Tip="Spectrum pane background. CUSTOM shows RGB sliders."/>
+                <ListBox Classes="sw-color"
+                         ItemsSource="{Binding SpectrumBackgroundNames}"
+                         SelectedItem="{Binding SelectedSpectrumBackground}"/>
+                <TextBlock Text="{Binding SpectrumBackgroundRgbText}" FontSize="9" Foreground="{DynamicResource UiFaceTextBrush}"
+                           FontFamily="Consolas" Margin="0,3,0,0"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="LINE" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" Margin="0,0,0,2"
+                           ToolTip.Tip="Spectrum trace line color (named only)."/>
+                <ListBox Classes="sw-color"
+                         Height="108"
+                         ItemsSource="{Binding SpectrumLineNames}"
+                         SelectedItem="{Binding SelectedSpectrumLine}"/>
+              </StackPanel>
+              <!-- CUSTOM RGB only when BACKGROUND is CUSTOM -->
+              <StackPanel IsVisible="{Binding ShowSpectrumBackgroundRgb}"
+                          VerticalAlignment="Top" Width="160" Margin="4,16,0,0" Spacing="2">
+                <TextBlock Text="CUSTOM RGB" FontSize="9" Foreground="{DynamicResource UiFaceTextBrush}"/>
+                <Grid ColumnDefinitions="14,*,28">
+                  <TextBlock Text="R" FontSize="9" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding SpecBgR}" Height="18"/>
+                  <TextBlock Grid.Column="2" Text="{Binding SpecBgR}" FontSize="9" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Right"/>
+                </Grid>
+                <Grid ColumnDefinitions="14,*,28">
+                  <TextBlock Text="G" FontSize="9" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding SpecBgG}" Height="18"/>
+                  <TextBlock Grid.Column="2" Text="{Binding SpecBgG}" FontSize="9" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Right"/>
+                </Grid>
+                <Grid ColumnDefinitions="14,*,28">
+                  <TextBlock Text="B" FontSize="9" VerticalAlignment="Center"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding SpecBgB}" Height="18"/>
+                  <TextBlock Grid.Column="2" Text="{Binding SpecBgB}" FontSize="9" Foreground="{DynamicResource UiFaceTextBrush}" HorizontalAlignment="Right"/>
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- dB CAL + GRID -->
+            <Grid ColumnDefinitions="60,*,Auto,Auto">
+              <TextBlock Text="dB CAL" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"
+                         ToolTip.Tip="Relative trim ±20 dB around −83.6 absolute"/>
+              <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-20" Maximum="20" SmallChange="0.5"
+                      Value="{Binding DbCalRelative}" VerticalAlignment="Center"/>
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                      Padding="3,1" MinWidth="40" Margin="4,0,4,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding DbCalRelative, StringFormat={}{0:0.0}}" FontSize="11" FontWeight="Bold"
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+              </Border>
+              <Button Grid.Column="3" Content="RST" Classes="mscc-bar mscc-nobar" Width="32" Height="20" FontSize="9"
+                      Command="{Binding ResetDbCalCommand}"
+                      ToolTip.Tip="Reset dB cal trim to 0"/>
+            </Grid>
+
+            <Grid ColumnDefinitions="60,*,Auto,28,*,Auto">
+              <TextBlock Text="GRID MAX" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"/>
+              <Slider Grid.Column="1" Classes="mscc-physical" Minimum="-80" Maximum="0" Value="{Binding GridMaxDb}" VerticalAlignment="Center"/>
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                      Padding="3,1" MinWidth="40" Margin="4,0,2,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding GridMaxDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+              </Border>
+              <TextBlock Grid.Column="3" Text="MIN" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
+                         VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,2,0"/>
+              <Slider Grid.Column="4" Classes="mscc-physical" Minimum="-180" Maximum="-40" Value="{Binding GridMinDb}" VerticalAlignment="Center"/>
+              <Border Grid.Column="5" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                      Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding GridMinDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+              </Border>
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="SMOOTHING" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"
+                         ToolTip.Tip="Server spectrum smoothing (time constant = value × 25 ms; 0 = light 2-frame average). Applies to spectrum and waterfall."/>
+              <ComboBox Width="70" FontSize="10"
+                        ItemsSource="{Binding SmoothingOptions}"
+                        SelectedItem="{Binding SelectedSmoothing}"
+                        ToolTip.Tip="Server spectrum smoothing (time constant = value × 25 ms; 0 = light 2-frame average). Applies to spectrum and waterfall."/>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="60,*,Auto">
+              <TextBlock Text="BASELINE" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"
+                         ToolTip.Tip="Moves the spectrum floor (GRID MIN): higher = grass lower. Saved per band."/>
+              <Slider Grid.Column="1" Classes="mscc-physical" Minimum="0" Maximum="100" Value="{Binding Baseline}" VerticalAlignment="Center"/>
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                      Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Baseline}" FontSize="11" FontWeight="Bold"
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+              </Border>
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <CheckBox Content="AUTO SNAP" IsChecked="{Binding AutoSnap}" FontSize="11" FontWeight="Bold"
+                        ToolTip.Tip="When checked, spectrum click-to-tune snaps to the selected step (not applied in CW)."/>
+              <ComboBox Width="80" FontSize="10" ItemsSource="{Binding AutoSnapSteps}"
+                        SelectedItem="{Binding SelectedAutoSnapStep}"
+                        ToolTip.Tip="Snap step: 1 kHz rounds to the nearest kHz; 500 / 100 Hz round down."/>
+              <CheckBox Content="TIME DISPLAY" IsChecked="{Binding TimeDisplayOn}" FontSize="11" FontWeight="Bold"
+                        Margin="12,0,0,0"
+                        ToolTip.Tip="Show the LOCAL / UTC clock bar above the spectrum."/>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="60,*,Auto">
+              <TextBlock Text="ZOOM" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"/>
+              <Slider Grid.Column="1" Classes="mscc-physical" Minimum="1" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True"
+                      Value="{Binding ZoomFactor}" VerticalAlignment="Center"/>
+              <Border Grid.Column="2" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                      Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding ZoomFactor, StringFormat={}{0:0}×}" FontSize="11" FontWeight="Bold"
+                           Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+              </Border>
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <CheckBox Content="VIEW GRID" IsChecked="{Binding ViewGrid}"
+                        FontSize="11" FontWeight="Bold"
+                        ToolTip.Tip="Show horizontal dB grid lines on the spectrum"/>
+              <CheckBox Content="dB LABELS" IsChecked="{Binding ViewDbLabels}"
+                        FontSize="11" FontWeight="Bold"
+                        ToolTip.Tip="dB numbers on the left of the spectrum (independent of VIEW GRID)."/>
+              <CheckBox Content="PEAK MARKER" IsChecked="{Binding PeakMarker}"
+                        FontSize="11" FontWeight="Bold"
+                        ToolTip.Tip="When on: right-click the spectrum to place marker 1 on the nearest peak (freq + level). Left-click still tunes. Client-only."/>
+              <!-- cmd-068: spectrum resolution fixed at Max (3200); selector hidden. -->
+              <StackPanel IsVisible="False">
+                <TextBlock Text="SPECTRUM RESOLUTION" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" Margin="0,0,0,2"
+                           ToolTip.Tip="Bins across 72 kHz. Higher = sharper spectrum, more UDP traffic. Use Normal if remote spectrum stutters."/>
+                <ListBox Width="120" Height="58" FontSize="9"
+                         Background="#111111"
+                         SelectedIndex="{Binding PanResolutionIndex}"
+                         ToolTip.Tip="Normal=800, High=1600, Max=3200 bins across 72 kHz. Display zoom is separate.">
+                  <ListBoxItem Content="Normal (800)"/>
+                  <ListBoxItem Content="High (1600)"/>
+                  <ListBoxItem Content="Max (3200)"/>
+                </ListBox>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- ========== WATERFALL (lower block — WPF layout) ========== -->
+        <Border Background="{DynamicResource UiWellFillBrush}" BorderBrush="{DynamicResource UiCardBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="6">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Waterfall" FontWeight="SemiBold" Foreground="{DynamicResource UiFaceTextBrush}"/>
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <!-- Palette compact column -->
+              <StackPanel>
+                <TextBlock Text="PALETTE COLOR" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" Margin="0,0,0,2"
+                           HorizontalAlignment="Center"
+                           ToolTip.Tip="Per radio type (Proficio HF / Geminus LF)"/>
+                <ListBox Classes="sw-palette"
+                         ItemsSource="{Binding WaterfallPaletteNames}"
+                         SelectedItem="{Binding SelectedWaterfallPalette}"/>
+              </StackPanel>
+
+              <!-- WF high/low + direction -->
+              <StackPanel Width="280" Spacing="2">
+                <TextBlock Text="WF HIGH (hot)" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
+                           ToolTip.Tip="Top of waterfall palette in dBm (after dB CAL)"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <Slider Classes="mscc-physical" Minimum="-100" Maximum="-20" Value="{Binding WaterfallHighDb}"/>
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding WaterfallHighDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+                <TextBlock Text="WF LOW (cold)" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
+                           ToolTip.Tip="Bottom of waterfall palette in dBm"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <Slider Classes="mscc-physical" Minimum="-160" Maximum="-40" Value="{Binding WaterfallLowDb}"/>
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding WaterfallLowDb, StringFormat={}{0:0}}" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+                <TextBlock Text="WF GAIN" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
+                           ToolTip.Tip="Waterfall gain 0–100 (50 = mid). Higher = hotter. Saved per band."/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <Slider Classes="mscc-physical" Minimum="0" Maximum="100" Value="{Binding WaterfallGain}"/>
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding WaterfallGain}" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+                <TextBlock Text="WF ZERO" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}"
+                           ToolTip.Tip="Waterfall zero 0–100 (0 = no offset): lifts the level 0…+30 dB. Saved per band."/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <Slider Classes="mscc-physical" Minimum="0" Maximum="100" Value="{Binding WaterfallZero}"/>
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding WaterfallZero}" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+                <TextBlock Text="Independent of spectrum GRID. HIGH / LOW / GAIN / ZERO and BASELINE are saved per band."
+                           FontSize="9" Foreground="{DynamicResource UiFaceTextBrush}" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                  <TextBlock Text="TIME MARKER" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" VerticalAlignment="Center"
+                             ToolTip.Tip="0 = off; 1–5 = a white line with UTC mm:ss every N seconds on the waterfall. Click to change."/>
+                  <Button Content="{Binding TimeMarkerText}" Classes="mscc-bar mscc-nobar" Width="32" Height="24"
+                          Command="{Binding CycleTimeMarkerCommand}"
+                          ToolTip.Tip="0 = off; 1–5 = a white line with UTC mm:ss every N seconds on the waterfall. Click to change."/>
+                </StackPanel>
+
+                <CheckBox Content="Show waterfall" IsChecked="{Binding ShowWaterfall}"
+                          FontSize="11" FontWeight="Bold" Margin="0,2,0,0"/>
+                <CheckBox Content="Climbing" IsChecked="{Binding WaterfallDirectionNormal}"
+                          FontSize="11" FontWeight="Bold"
+                          ToolTip.Tip="Checked = Climbing (new lines appear at the bottom and move up). Unchecked = Falling (default: new lines at the top, moving down)."/>
+                <TextBlock Text="SPECTRUM SIZE" FontSize="10" Foreground="{DynamicResource UiFaceTextBrush}" Margin="0,2,0,0"
+                           ToolTip.Tip="Share of the display height used by the spectrum; the waterfall gets the rest. Same on every band."/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <Slider Classes="mscc-physical" Minimum="20" Maximum="80" SmallChange="1" LargeChange="5"
+                          TickFrequency="1" IsSnapToTickEnabled="True"
+                          Value="{Binding SpectrumSplitPercent}"
+                          ToolTip.Tip="Spectrum 20–80 % of the display height (default 40 %)."/>
+                  <Border Grid.Column="1" Background="{DynamicResource UiInputFillBrush}" BorderBrush="{DynamicResource UiInputBorderBrush}" BorderThickness="1"
+                          Padding="3,1" MinWidth="40" Margin="4,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SpectrumSplitPercent, StringFormat={}{0}%}" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource UiInputTextBrush}" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <Button Grid.Row="2" Content="Close" Classes="mscc-bar mscc-nobar" HorizontalAlignment="Right"
+            Width="80" Height="26" Margin="0,4,0,0" Click="Close_Click"/>
+  </Grid>
+  </Panel>
+</Window>

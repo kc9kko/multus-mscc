@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MSCC.Avalonia</RootNamespace>
+    <AssemblyName>MSCC-AV</AssemblyName>
+    <Version>1.8.0</Version>
+    <Description>MSCC-AV -- CQ memory, Remote Audio, legacy external keyer</Description>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\mscc-avalonia.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- NAudio and RemoteAudio\Windows compile only for a Windows host. -p:MsccWindowsAudio=false builds the Linux path. -->
+  <PropertyGroup>
+    <MsccWindowsAudio Condition="'$(MsccWindowsAudio)' == '' AND $([MSBuild]::IsOSPlatform('Windows'))">true</MsccWindowsAudio>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MsccWindowsAudio)' == 'true'">
+    <DefineConstants>$(DefineConstants);MSCC_WINDOWS_AUDIO</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Models\" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="System.IO.Ports" Version="9.0.0" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" Condition="'$(MsccWindowsAudio)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MsccWindowsAudio)' != 'true'">
+    <Compile Remove="RemoteAudio\Windows\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Shared protocol with WPF: lives under windows-work-tree after reorg -->
+    <ProjectReference Include="..\MSCC.Core\MSCC.Core.csproj" />
+  </ItemGroup>
+</Project>

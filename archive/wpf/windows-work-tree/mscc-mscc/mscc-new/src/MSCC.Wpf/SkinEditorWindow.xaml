@@ -1,0 +1,183 @@
+<Window x:Class="MSCC.Wpf.SkinEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wpf="clr-namespace:MSCC.Wpf"
+        Title="Create Skin"
+        Width="900" Height="540" MinWidth="820" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Icon="mscc-icon-1.ico"
+        Background="#FF1C1C1C" Foreground="{DynamicResource UiWellTextBrush}">
+    <!-- WPF port of Stew's Avalonia Create Skin editor (cmd-111). Three role colours (face, text, buttons)
+         make a whole skin (SkinDerive.FromRoles). No BACKLIGHT here: in WPF a skin never changes it. -->
+    <Window.Resources>
+        <Style x:Key="HsbThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Width="4" Height="20" Background="White" BorderBrush="Black" BorderThickness="1"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="HsbTrackButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="HsbSlider" TargetType="Slider">
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent">
+                            <Border Height="14" VerticalAlignment="Center" Background="{TemplateBinding Background}"
+                                    BorderBrush="#FF888888" BorderThickness="1"/>
+                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource HsbTrackButton}" Command="Slider.DecreaseLarge"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource HsbTrackButton}" Command="Slider.IncreaseLarge"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource HsbThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="HsbBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#FF444444"/>
+            <Setter Property="BorderBrush" Value="#FF888888"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="CREATE SKIN" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,6"/>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="260"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="EDIT" FontWeight="Bold" FontSize="12" Margin="0,0,0,4"/>
+                <Button x:Name="EditSkinButton" Content="Skin" Height="28" Margin="0,0,0,4" Style="{StaticResource MsccGoldButtonStyle}"
+                        Click="OnEditClick" Tag="Skin" ToolTip="The faceplate colour"/>
+                <Button x:Name="EditTextButton" Content="Text" Height="28" Margin="0,0,0,4" Style="{StaticResource MsccGoldButtonStyle}"
+                        Click="OnEditClick" Tag="Text" ToolTip="The colour of all the writing"/>
+                <Button x:Name="EditButtonsButton" Content="Buttons" Height="28" Style="{StaticResource MsccGoldButtonStyle}"
+                        Click="OnEditClick" Tag="Buttons" ToolTip="The button colour"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                <TextBlock Text="1. Pick a Hue" FontSize="11" Margin="0,0,0,2"/>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="HueBox" Width="46" Style="{StaticResource HsbBox}"/>
+                    <Slider x:Name="HueSlider" Grid.Column="1" Margin="8,0,0,0" Minimum="0" Maximum="360" SmallChange="1" LargeChange="10"
+                            Style="{StaticResource HsbSlider}" PreviewMouseWheel="OnSliderWheel"/>
+                </Grid>
+                <TextBlock Text="2. Pick a Saturation" FontSize="11" Margin="0,0,0,2"/>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="SatBox" Width="46" Style="{StaticResource HsbBox}"/>
+                    <Slider x:Name="SatSlider" Grid.Column="1" Margin="8,0,0,0" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                            Style="{StaticResource HsbSlider}" PreviewMouseWheel="OnSliderWheel"/>
+                </Grid>
+                <TextBlock Text="3. Pick a Brightness" FontSize="11" Margin="0,0,0,2"/>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="BriBox" Width="46" Style="{StaticResource HsbBox}"/>
+                    <Slider x:Name="BriSlider" Grid.Column="1" Margin="8,0,0,0" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                            Style="{StaticResource HsbSlider}" PreviewMouseWheel="OnSliderWheel"/>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="HEX" FontSize="11" Width="36" VerticalAlignment="Center"/>
+                    <TextBox x:Name="HexBox" Width="90" Style="{StaticResource HsbBox}"/>
+                </StackPanel>
+                <TextBlock x:Name="ContrastLine" FontSize="11" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Preview: a small faceplate drawn with the draft skin's keys (this Border's own Resources). -->
+            <Border x:Name="PreviewHost" Grid.Column="2" CornerRadius="4" ClipToBounds="True"
+                    BorderBrush="#FF555555" BorderThickness="1">
+                <Grid>
+                    <Border Background="{DynamicResource UiFaceBaseBrush}" IsHitTestVisible="False"/>
+                    <Border Background="{DynamicResource UiFaceSheenBrush}" IsHitTestVisible="False"/>
+                    <Border Background="{DynamicResource UiFaceVignetteBrush}" IsHitTestVisible="False"/>
+                    <StackPanel Margin="10" VerticalAlignment="Top">
+                        <TextBlock Text="SAMPLE" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource UiAccentTextBrush}" Margin="0,0,0,6"/>
+                        <TextBlock Text="Sample body text" FontSize="12" Foreground="{DynamicResource UiWellTextBrush}" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="Normal" Height="26" Padding="8,0" Margin="0,0,6,0" IsHitTestVisible="False" Style="{StaticResource MsccGoldButtonStyle}"/>
+                            <Button x:Name="SampleSelected" Content="Selected" Height="26" Padding="8,0" IsHitTestVisible="False" Style="{StaticResource MsccGoldButtonStyle}"
+                                    Background="#FF2E8BFF"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Slider Style="{StaticResource MsccPhysicalSlider}" Width="150" Minimum="0" Maximum="100" Value="60" IsHitTestVisible="False"/>
+                            <Border Background="{DynamicResource UiValueBoxBrush}" BorderBrush="{DynamicResource UiValueBoxBorderBrush}"
+                                    BorderThickness="1" Padding="3,1" MinWidth="36" Margin="5,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="60" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiAccentTextBrush}" HorizontalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                        <Border Background="{DynamicResource UiWellFillBrush}" BorderBrush="{DynamicResource UiFaceEtchDarkBrush}" BorderThickness="1"
+                                Padding="6" CornerRadius="3">
+                            <StackPanel>
+                                <TextBlock Text="A panel" FontSize="11" Foreground="{DynamicResource UiWellTextBrush}" Margin="0,0,0,4"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="14" Height="14" CornerRadius="2" Background="#FF2E9E4F" BorderBrush="#FF1F7A38" BorderThickness="1">
+                                        <Path Data="M 2.5,7 L 5.5,10 L 11,3.5" Stroke="White" StrokeThickness="2"/>
+                                    </Border>
+                                    <TextBlock Text="Checked" FontSize="11" Margin="4,0,0,0" Foreground="{DynamicResource UiWellTextBrush}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusLine" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource UiWellMutedTextBrush}"/>
+            <TextBlock Grid.Column="1" Text="Name" FontSize="11" Margin="8,0,6,0" VerticalAlignment="Center"/>
+            <TextBox x:Name="NameBox" Grid.Column="2" Width="160" MaxLength="32" Style="{StaticResource HsbBox}"
+                     HorizontalContentAlignment="Left" Padding="6,1"/>
+            <Button wpf:LightBar.NoBar="True" Grid.Column="3" Content="Save As" Height="26" Padding="10,0" Margin="8,0,0,0" Style="{StaticResource MsccGoldButtonStyle}"
+                    Click="OnSaveAsClick" ToolTip="Save this skin under the name, add it to Settings and use it."/>
+            <Button wpf:LightBar.NoBar="True" Grid.Column="4" Content="Apply" Height="26" Padding="10,0" Margin="6,0,0,0" Style="{StaticResource MsccGoldButtonStyle}"
+                    Click="OnApplyClick" ToolTip="Try it on the main window. Close puts the saved skin back."/>
+            <Button wpf:LightBar.NoBar="True" Grid.Column="5" Content="Close" Height="26" Padding="10,0" Margin="6,0,0,0" Style="{StaticResource MsccGoldButtonStyle}"
+                    Click="OnCloseClick"/>
+        </Grid>
+    </Grid>
+</Window>

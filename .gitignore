@@ -1,0 +1,239 @@
+# .gitignore for N8VET/multus-mscc
+# Based on the mscc-station file, rewritten 2026-12-02 so this repo
+# can be pushed to Stew's GitHub without following Ron's ignore rules.
+#
+# Kit binaries under releases/ are not tracked (see the releases/ section).
+# factory/ stays tracked. Shipping keyer hex stays tracked under
+# source/firmware/keyer/Release/. Firmware programmer binaries stay
+# tracked under source/firmware/programmers/. Rebuilt Windows server
+# programs go to source/servers-windows/output/ and are not tracked.
+# There is no global *.exe / *.msi rule, so those files are not hidden.
+
+# ---------------------------------------------------------------------------
+# Not shared (local trees that should never be committed)
+# ---------------------------------------------------------------------------
+solar-monitor/
+mscc-client/
+main/
+
+# Nested VCS leftovers (if any)
+**/.git/
+**/.git.bak-monorepo/
+
+# ---------------------------------------------------------------------------
+# IDE / OS
+# ---------------------------------------------------------------------------
+.vs/
+**/.vs/
+*.user
+*.suo
+*.ncb
+*.aps
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---------------------------------------------------------------------------
+# .NET build output (all depths)
+# Do not use a blanket **/bin/ — packaging trees keep install wrappers in
+# usr/bin and usr/share/mscc/bin, and some MSVC projects have Release/bin.
+# SDK-style output is always bin/Debug or bin/Release (plus a TFM folder).
+# ---------------------------------------------------------------------------
+**/bin/Debug/
+**/bin/Release/
+**/obj/
+
+# ---------------------------------------------------------------------------
+# Avalonia publish and installer staging (rebuild these; do not commit)
+# ---------------------------------------------------------------------------
+source/client/publish/
+source/client/installer-stage/
+source/client/_build/
+
+# ---------------------------------------------------------------------------
+# Compiler / linker junk
+# ---------------------------------------------------------------------------
+**/.pio/
+**/ipch/
+*.ipch
+**/Browse.VC.db
+**/Browse.VC.db-shm
+**/Browse.VC.db-wal
+**/__pycache__/
+**/node_modules/
+**/*.o
+**/*.obj
+**/*.ilk
+**/*.exp
+*.iobj
+*.ipdb
+
+# Debug symbols
+**/*.pdb
+
+# MSVC debug trees only. Rebuilt Windows servers land in
+# source/servers-windows/output/ and are not committed.
+**/x64/Debug/
+**/Win32/Debug/
+**/x86/Debug/
+
+# Windows server build output (do not commit rebuilt programs)
+source/servers-windows/output/
+
+# MSVC leftovers inside the Windows server trees. Shipping firmware
+# Release/ folders under source/firmware/ are not covered by these rules.
+source/servers-windows/**/*.tlog
+source/servers-windows/**/*.recipe
+source/servers-windows/**/*.lastbuildstate
+
+# ---------------------------------------------------------------------------
+# PSoC Creator leftovers
+# Shipped firmware used by the packagers lives in:
+#   source/firmware/radio-psoc/<tree>/Release/  or  .../release/
+#   as <Radio>-<major>.<minor>.hex and the matching .cyacd
+# Keyer hex lives in:
+#   source/firmware/keyer/Release/Keyer-MCU-app-<date>.hex
+#   source/firmware/keyer/Release/Keyer-MCU-full-<date>.hex
+# Those folders are not ignored. Toolchain build dirs (CortexM3, DP8051)
+# sit under the .cydsn tree and are ignored as a whole.
+# ---------------------------------------------------------------------------
+**/codegentemp/
+**/CortexM3/
+**/DP8051/
+**/Archive/
+# Windows git is case-insensitive, so the line above also hides repo-root
+# archive/. Re-include only that parked folder. PSoC Archive dirs stay ignored.
+!/archive/
+!/archive/**
+**/Backup/
+**/build-out/
+*.cyprj.*
+
+# ---------------------------------------------------------------------------
+# Linux build dirs and in-tree .deb products
+# Scripts stage under /tmp; .pa-arm64 is a local PortAudio cross build.
+# ---------------------------------------------------------------------------
+linux-build/.pa-arm64/
+linux-build/.work/
+linux-build/tmp/
+linux-logs/
+linux/**/*.deb
+linux-build/**/*.deb
+rpi/**/*.deb
+source/servers-linux/**/*.deb
+source/servers-rpi/**/*.deb
+source/servers-rpi/build/.pa-arm64/
+source/client/**/*.deb
+
+# ---------------------------------------------------------------------------
+# Local logs (keep a few named reports)
+# ---------------------------------------------------------------------------
+**/*.log
+!**/POST-BUILD.txt
+
+# ---------------------------------------------------------------------------
+# STM32 / Black Pill trees, if they are added later under this repo
+# (they are not present today; stage.ps1 still looks for them)
+# ---------------------------------------------------------------------------
+proficio-stm32f411-8MHz/firmware/pio/release/
+proficio-stm32f411-8MHz/firmware/pio/.pio/
+proficio-stm32f411-8MHz/**/*.code-workspace
+proficio-stm32f411-8MHz/*.bin
+proficio-stm32f411-8MHz/tools/*.bin
+proficio-stm32f411-25MHz/firmware/pio/release/*
+!proficio-stm32f411-25MHz/firmware/pio/release/bootloader.bin
+!proficio-stm32f411-25MHz/firmware/pio/release/bootloader.hex
+!proficio-stm32f411-25MHz/firmware/pio/release/*.sh
+!proficio-stm32f411-25MHz/firmware/pio/release/*.md
+proficio-stm32f411-25MHz/firmware/pio/.pio/
+proficio-stm32f411-25MHz/**/*.code-workspace
+proficio-stm32f411-25MHz/*.bin
+proficio-stm32f411-25MHz/tools/*.bin
+psoc-replacement-stm32/
+
+# ---------------------------------------------------------------------------
+# Kit binaries under releases/ go to GitHub Releases, not git (Stew, 2026-12-02).
+# Docs, changelogs, and install helper scripts in releases/ stay tracked.
+# ---------------------------------------------------------------------------
+releases/**/*.exe
+releases/**/*.deb
+releases/**/*.msi
+releases/**/*.bin
+
+# Stable SWR meter images will be added in reorg 02 and must stay trackable:
+!releases/swr-meter-hf/
+!releases/swr-meter-hf/**
+!releases/swr-meter-lf/
+!releases/swr-meter-lf/**
+
+# Older kits parked on disk, not in git
+releases/_old/
+
+# testing/ is a local OneDrive scratch area for install tests. Track only README.
+testing/**
+!testing/
+!testing/README.md
+
+# SWR meter Arduino/esp32 work output (stable .bin lives in releases/ later)
+swr-meter/**/build/
+swr-meter/**/*.elf
+swr-meter/**/*.map
+
+# Old Avalonia tree, parked under archive/ (debs stay on disk, untracked)
+archive/Avalonia-Migration/**/*.deb
+
+# HF R4.1 build leftovers moved with the snapshot. Stay on disk, stay untracked.
+archive/swr-meter-HF_SWR_R4_1/build/
+
+# MPLAB leftovers (shipping keyer hex stays in source/firmware/keyer/Release/)
+source/firmware/keyer/.ca/build/
+
+# Old Ubuntu .deb files moved aside. Stay on disk, stay untracked.
+archive/linux-old-debs/
+
+# Archived WPF leftovers (keep on disk, do not track).
+# !/archive/** above re-includes this tree, so these rules come after it.
+archive/wpf/Release/
+archive/wpf/installer/windows/payload/
+archive/wpf/**/.vs/
+archive/wpf/**/obj/
+archive/wpf/**/bin/
+archive/wpf/**/*.pdb
+archive/wpf/**/*.iobj
+archive/wpf/**/*.ipdb
+archive/wpf/**/*.tlog
+archive/wpf/**/*.recipe
+archive/wpf/**/*.lastbuildstate
+archive/wpf/**/Release/bin/
+archive/wpf/**/*FileListAbsolute.txt
+
+# Visual C++ redistributables (not unique source; not in the Avalonia kit)
+source/firmware/utilities/vc_redist*.exe
+source/firmware/utilities/vcredist*.exe
+
+# Leftover in-tree server build copies (official drop is output/)
+source/servers-windows/**/Release/bin/
+source/servers-windows/**/*FileListAbsolute.txt
+
+# Helper script build output
+tools/scripts/Windows/dist/
+tools/scripts/**/__pycache__/
+
+# Archived compile output (keep on disk, do not track).
+# !/archive/** above re-includes this tree, so these rules come after it.
+# Packaging scripts under archive/**/usr/bin/ and usr/share/mscc/bin/ stay tracked.
+archive/Avalonia-Migration/publish/
+archive/**/publish/
+archive/**/bin/Debug/
+archive/**/bin/Release/
+archive/**/obj/
+source/client/Avalonia.aip
+
+# macOS server objects (source/servers-macos/Makefile)
+source/servers-macos/build/
+
+# macOS: full (unsanitized) documents and the redaction list stay local
+docs/macos/private/
+
+# Publish scripts (name both GitHub accounts; stay on this Mac)
+macos-publish/

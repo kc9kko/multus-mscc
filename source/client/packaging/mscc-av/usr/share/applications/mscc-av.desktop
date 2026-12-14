@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=MSCC-AV
+GenericName=MSCC radio client
+Comment=MSCC-AV client — connect to Multus/Proficio (start servers with MSCC Start first)
+Exec=mscc-av
+Icon=mscc-av
+Terminal=false
+Categories=X-MSCC;
+Keywords=MSCC;SDR;Proficio;Multus;AV;radio;
+StartupNotify=true
+StartupWMClass=mscc-av

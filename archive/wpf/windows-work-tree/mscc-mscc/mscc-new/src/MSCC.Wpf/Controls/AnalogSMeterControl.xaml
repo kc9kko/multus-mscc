@@ -1,0 +1,71 @@
+<UserControl x:Class="MSCC.Wpf.Controls.AnalogSMeterControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="180" Height="120"
+             MinWidth="164" MinHeight="110">
+    <!-- Frame = VFO bezel + bevels (Stew's Avalonia cmd-099b; same UiVfo* brushes as the VFO faces). -->
+    <Border Background="{StaticResource UiVfoBezelBrush}" CornerRadius="4" Padding="3">
+      <Grid>
+        <Border Background="#FF0C0C0C" CornerRadius="2"/>
+        <Grid Margin="3,3,3,2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Face + needle (drawn in code-behind). Labels stay inside the arc so they are not clipped. -->
+            <Canvas x:Name="FaceCanvas"
+                    Grid.Row="0"
+                    ClipToBounds="True"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Background="{DynamicResource UiVfoLcdBrush}"/>
+
+            <!-- HOLD | S-value | Peak  (client-side meter ballistics) -->
+            <StackPanel Grid.Row="1"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Margin="0,2,0,0">
+                <CheckBox x:Name="HoldCheckBox"
+                          Content="HOLD"
+                          FontSize="9"
+                          FontWeight="Bold"
+                          Foreground="White"
+                          VerticalAlignment="Center"
+                          Margin="0,0,6,0"
+                          ToolTip="Slow fall of the main S-meter needle when signal drops (client-side). Off = needle tracks instantly."/>
+                <!-- RX: S reading; TX: SWR; fault: red RESET (click) -->
+                <Border x:Name="ReadingBorder"
+                        Background="#FF444444"
+                        BorderBrush="#FF888888"
+                        BorderThickness="1"
+                        CornerRadius="2"
+                        Padding="5,1"
+                        MinWidth="64"
+                        VerticalAlignment="Center">
+                    <TextBlock x:Name="ReadingText"
+                               Text="S0"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               Foreground="#00FFAA"
+                               FontFamily="Consolas"
+                               HorizontalAlignment="Center"/>
+                </Border>
+                <CheckBox x:Name="PeakCheckBox"
+                          Content="Peak"
+                          FontSize="9"
+                          FontWeight="Bold"
+                          Foreground="White"
+                          VerticalAlignment="Center"
+                          Margin="6,0,0,0"
+                          ToolTip="Orange peak needle: holds the highest reading ~2 seconds, then falls (client-side)."/>
+            </StackPanel>
+        </Grid>
+        <Border BorderThickness="2,2,0,0" BorderBrush="{StaticResource UiVfoBevelDarkBrush}"
+                CornerRadius="2" IsHitTestVisible="False"/>
+        <Border BorderThickness="0,0,2,2" BorderBrush="{StaticResource UiVfoBevelLightBrush}"
+                CornerRadius="2" IsHitTestVisible="False"/>
+      </Grid>
+    </Border>
+</UserControl>
